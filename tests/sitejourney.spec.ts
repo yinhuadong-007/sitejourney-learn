@@ -24,6 +24,43 @@ test("dashboard pages are reachable", async ({ page }) => {
   }
 });
 
+test("template library API lists summaries and filters by source", async ({ request }) => {
+  const response = await request.get("/api/templates");
+  expect(response.ok()).toBeTruthy();
+  const body = await response.json();
+
+  expect(body.templates).toHaveLength(6);
+  expect(body.templates.map((template: { slug: string }) => template.slug)).toEqual([
+    "launch-ui-starter",
+    "simple-finance",
+    "celestial-saas",
+    "ai-saas",
+    "saasy-dark",
+    "pixa-ai",
+  ]);
+  expect(body.templates.every((template: { files?: unknown }) => template.files === undefined)).toBeTruthy();
+
+  const filteredResponse = await request.get("/api/templates?source=awesome-landing-pages");
+  expect(filteredResponse.ok()).toBeTruthy();
+  const filteredBody = await filteredResponse.json();
+  expect(filteredBody.templates).toHaveLength(5);
+  expect(filteredBody.templates.every((template: { source: string }) => template.source === "awesome-landing-pages")).toBeTruthy();
+});
+
+test("template library API returns template files and not-found responses", async ({ request }) => {
+  const response = await request.get("/api/templates/ai-saas");
+  expect(response.ok()).toBeTruthy();
+  const body = await response.json();
+
+  expect(body.template.slug).toBe("ai-saas");
+  expect(body.template.files.map((file: { path: string }) => file.path)).toEqual(["index.html", "styles.css", "script.js"]);
+  expect(body.template.files.every((file: { content: string }) => file.content.length > 0)).toBeTruthy();
+
+  const missingResponse = await request.get("/api/templates/not-found");
+  expect(missingResponse.status()).toBe(404);
+  await expect(missingResponse.json()).resolves.toEqual({ error: "Template not found" });
+});
+
 test("editor tools, gating, and preview work", async ({ page }) => {
   await login(page);
   await page.request.post("/api/plans", { data: { plan: "free" } });
