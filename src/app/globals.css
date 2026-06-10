@@ -1,26 +1,53 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f8fafc;
+  --foreground: #0f172a;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-instrument);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Arial, sans-serif;
+}
+
+button,
+a,
+input,
+textarea {
+  outline-color: #2563eb;
+}
+
+.mountain-hero {
+  background:
+    radial-gradient(circle at 50% 12%, rgba(255,255,255,.78), transparent 24%),
+    linear-gradient(180deg, #fff7cc 0%, #fff9dd 42%, #e8f7fb 100%);
+}
+
+.mountain-hero::before,
+.mountain-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto -8vw 0;
+  height: 62%;
+  clip-path: polygon(0 55%, 8% 48%, 13% 50%, 24% 35%, 34% 44%, 42% 24%, 52% 48%, 59% 32%, 70% 45%, 79% 36%, 88% 52%, 100% 46%, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.mountain-hero::before {
+  background: linear-gradient(180deg, rgba(130,203,210,.42), rgba(209,236,238,.68));
+  bottom: 18%;
+}
+
+.mountain-hero::after {
+  background: linear-gradient(180deg, rgba(79,155,198,.58), rgba(237,247,251,.92));
+  bottom: 0;
+  clip-path: polygon(0 43%, 7% 34%, 13% 46%, 22% 51%, 29% 38%, 38% 36%, 46% 55%, 54% 46%, 61% 60%, 70% 49%, 80% 62%, 90% 51%, 100% 58%, 100% 100%, 0 100%);
 }

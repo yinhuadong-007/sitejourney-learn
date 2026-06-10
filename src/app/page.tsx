@@ -1,65 +1,47 @@
-import Image from "next/image";
+import { Sparkles } from "lucide-react";
+import Link from "next/link";
+import { PublicNav } from "@/components/public-nav";
+import { HomeBuilder } from "@/components/home-builder";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main>
+      <section className="mountain-hero relative min-h-screen overflow-hidden">
+        <PublicNav />
+        <div className="relative z-10 mx-auto grid min-h-screen w-[min(1160px,calc(100%-32px))] place-items-center pb-16 pt-28 text-center">
+          <div className="w-full">
+            <h1 className="text-[76px] font-normal leading-none text-blue-950 sm:text-[96px]">
+              Your Website <span className="font-serif italic text-slate-950">Journey</span>
+            </h1>
+            <p className="mt-5 text-lg tracking-[.45em] text-slate-700">Think It · Generate It · Launch It</p>
+            <div className="mt-9 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/40 px-5 py-3 text-sm font-semibold text-slate-700 backdrop-blur">
+              <Sparkles className="h-4 w-4" />
+              Generated In 60 Seconds
+            </div>
+            <HomeBuilder />
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <section id="about" className="bg-white py-16">
+        <div className="mx-auto grid w-[min(1080px,calc(100%-32px))] gap-5 md:grid-cols-3">
+          {[
+            ["AI site generation", "Start from a business name and short description."],
+            ["Live editing", "Use chat, edit mode, visual selection, and settings panels."],
+            ["Launch flow", "Move from preview to domain and publishing workflows."],
+          ].map(([title, body]) => (
+            <article key={title} className="rounded-lg border border-slate-200 p-5">
+              <h2 className="font-semibold">{title}</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">{body}</p>
+            </article>
+          ))}
         </div>
-      </main>
-    </div>
+      </section>
+      <footer className="border-t bg-slate-50 py-8 text-center text-sm text-slate-500">
+        <Link href="/terms">Terms</Link>
+        <span className="mx-3">/</span>
+        <Link href="/privacy">Privacy</Link>
+      </footer>
+    </main>
   );
 }

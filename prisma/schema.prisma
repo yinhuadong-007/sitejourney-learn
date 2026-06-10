@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String          @id @default(cuid())
+  email         String          @unique
+  name          String
+  businessName  String?
+  timezone      String          @default("China ( CST ) / Shanghai / Beijing")
+  createdAt     DateTime        @default(now())
+  sessions      Session[]
+  sites         Site[]
+  inboxMessages InboxMessage[]
+  subscription  Subscription?
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+model Plan {
+  id        String         @id @default(cuid())
+  slug      String         @unique
+  name      String
+  price     Int
+  interval  String
+  features  String
+  limits    String
+  sortOrder Int
+  subs      Subscription[]
+}
+
+model Subscription {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  planId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      Plan     @relation(fields: [planId], references: [id])
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+}
+
+model Site {
+  id              String          @id
+  title           String
+  prompt          String
+  description     String
+  faviconUrl      String?
+  userId          String
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creditsUsed     Int             @default(40)
+  creditsTotal    Int             @default(100)
+  publishedHtml   String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  files           SiteFile[]
+  editorMessages  EditorMessage[]
+  mediaAssets     MediaAsset[]
+  history         SiteHistory[]
+  integrations    Integration[]
+  tables          SiteTable[]
+}
+
+model SiteFile {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  path      String
+  content   String
+  updatedAt DateTime @updatedAt
+
+  @@unique([siteId, path])
+}
+
+model EditorMessage {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model InboxMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sender    String
+  email     String
+  type      String
+  subject   String
+  body      String
+  unread    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  name      String
+  mime      String
+  size      Int
+  dataUrl   String
+  createdAt DateTime @default(now())
+}
+
+model SiteHistory {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  version   Int
+  note      String
+  snapshot  String
+  createdAt DateTime @default(now())
+}
+
+model Integration {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  provider  String
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@unique([siteId, provider])
+}
+
+model SiteTable {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  name      String
+  rowsJson  String   @default("[]")
+  createdAt DateTime @default(now())
+
+  @@unique([siteId, name])
+}
