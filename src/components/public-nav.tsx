@@ -20,8 +20,8 @@ export async function PublicNav() {
         <Link className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100" href={user ? "/dashboard" : "/login"}>
           {user ? "Dashboard" : "Log In"}
         </Link>
-        <Link className="rounded-md bg-blue-950 px-3 py-2 text-sm font-semibold text-white shadow" href={user ? "/site/4bb4ce57-46fa-4de5-98d1-8b826e87c36a" : "/signup"}>
-          {user ? "Editor" : "Sign Up"}
+        <Link className="rounded-md bg-blue-950 px-3 py-2 text-sm font-semibold text-white shadow" href={user ? "/dashboard/websites" : "/signup"}>
+          {user ? "Websites" : "Sign Up"}
         </Link>
       </div>
     </header>

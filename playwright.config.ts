@@ -9,6 +9,7 @@ export default defineConfig({
   },
   webServer: {
     command: "powershell -NoProfile -ExecutionPolicy Bypass -Command \"Remove-Item -Recurse -Force .next -ErrorAction SilentlyContinue; npm run build; npm run start -- --hostname 127.0.0.1 --port 3025\"",
+    env: { DATABASE_URL: "file:./dev.db" },
     url: "http://127.0.0.1:3025",
     reuseExistingServer: false,
     timeout: 120_000,

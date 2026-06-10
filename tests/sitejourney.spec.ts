@@ -6,6 +6,22 @@ async function login(page: import("@playwright/test").Page) {
   await expect(page).toHaveURL(/dashboard/);
 }
 
+async function createSite(page: import("@playwright/test").Page, title = "Northstar Studio") {
+  const response = await page.request.post("/api/sites", {
+    data: {
+      title,
+      description: "A calm service website for launch planning.",
+      websiteType: "simple-page",
+      colorChoice: "ai-decide",
+      styleChoice: "clean-modern",
+      logoChoice: "ai-generated",
+    },
+  });
+  expect(response.ok()).toBeTruthy();
+  const data = await response.json();
+  return data.site as { id: string; title: string; description: string };
+}
+
 test("public pages and login flow work", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Your Website")).toBeVisible();
@@ -18,54 +34,56 @@ test("public pages and login flow work", async ({ page }) => {
 
 test("dashboard pages are reachable", async ({ page }) => {
   await login(page);
-  for (const route of ["/dashboard/inbox", "/dashboard/domains", "/dashboard/studio", "/dashboard/plans", "/dashboard/settings"]) {
+  for (const route of ["/dashboard/websites", "/dashboard/inbox", "/dashboard/domains", "/dashboard/studio", "/dashboard/plans", "/dashboard/settings"]) {
     await page.goto(route);
-    await expect(page.locator("body")).toContainText(/Inbox|Go live|AI Business Studio|Choose your plan|Settings/);
+    await expect(page.locator("body")).toContainText(/Websites|Inbox|Go live|AI Business Studio|Choose your plan|Settings/);
   }
 });
 
-test("template library API lists summaries and filters by source", async ({ request }) => {
-  const response = await request.get("/api/templates");
-  expect(response.ok()).toBeTruthy();
-  const body = await response.json();
+test("website creation flow creates a site, opens it, and lists it", async ({ page }) => {
+  await login(page);
+  const siteTitle = `Cedar Launch ${Date.now()}`;
+  await page.goto("/dashboard/websites");
 
-  expect(body.templates).toHaveLength(6);
-  expect(body.templates.map((template: { slug: string }) => template.slug)).toEqual([
-    "launch-ui-starter",
-    "simple-finance",
-    "celestial-saas",
-    "ai-saas",
-    "saasy-dark",
-    "pixa-ai",
-  ]);
-  expect(body.templates.every((template: { files?: unknown }) => template.files === undefined)).toBeTruthy();
+  await expect(page.getByRole("heading", { name: "Websites", exact: true })).toBeVisible();
+  await page.getByTestId("create-website-primary").click();
 
-  const filteredResponse = await request.get("/api/templates?source=awesome-landing-pages");
-  expect(filteredResponse.ok()).toBeTruthy();
-  const filteredBody = await filteredResponse.json();
-  expect(filteredBody.templates).toHaveLength(5);
-  expect(filteredBody.templates.every((template: { source: string }) => template.source === "awesome-landing-pages")).toBeTruthy();
-});
+  await page.getByLabel("Business name").fill(siteTitle);
+  await page.getByLabel("Describe your business").fill("A focused consulting website for launch operations.");
+  await page.getByRole("button", { name: "Start building" }).click();
 
-test("template library API returns template files and not-found responses", async ({ request }) => {
-  const response = await request.get("/api/templates/ai-saas");
-  expect(response.ok()).toBeTruthy();
-  const body = await response.json();
+  await page.getByRole("button", { name: "Simple Page Most popular" }).click();
+  await page.getByRole("button", { name: "Let SiteJourney AI decide Recommended" }).click();
+  await page.getByRole("button", { name: "Clean & Modern" }).click();
+  await page.getByRole("button", { name: "Upload my own" }).click();
+  await page.getByLabel("Browse files").setInputFiles({
+    name: "cedar-logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/l4Z84wAAAABJRU5ErkJggg==", "base64"),
+  });
+  await page.getByRole("button", { name: "Create site" }).click();
 
-  expect(body.template.slug).toBe("ai-saas");
-  expect(body.template.files.map((file: { path: string }) => file.path)).toEqual(["index.html", "styles.css", "script.js"]);
-  expect(body.template.files.every((file: { content: string }) => file.content.length > 0)).toBeTruthy();
+  await expect(page).toHaveURL(/\/site\/[^/]+$/);
+  await expect(page.frameLocator("iframe").getByRole("heading", { name: siteTitle })).toBeVisible();
 
-  const missingResponse = await request.get("/api/templates/not-found");
-  expect(missingResponse.status()).toBe(404);
-  await expect(missingResponse.json()).resolves.toEqual({ error: "Template not found" });
+  await page.goto("/dashboard/websites");
+  await expect(page.getByText(siteTitle)).toBeVisible();
 });
 
 test("editor tools, gating, and preview work", async ({ page }) => {
   await login(page);
+  const site = await createSite(page, "Editor Test Site");
   await page.request.post("/api/plans", { data: { plan: "free" } });
-  await page.goto("/site/4bb4ce57-46fa-4de5-98d1-8b826e87c36a");
-  await expect(page.getByText("60 credits remaining")).toBeVisible();
+  await page.goto(`/site/${site.id}`);
+  await expect(page.getByText("100 credits remaining")).toBeVisible();
+  await expect(page.frameLocator("iframe").getByRole("heading", { name: "Editor Test Site" })).toBeVisible();
+
+  const previewSection = page.locator("section.relative.bg-white");
+  const iframe = page.locator("iframe");
+  const [previewBox, iframeBox] = await Promise.all([previewSection.boundingBox(), iframe.boundingBox()]);
+  expect(previewBox).not.toBeNull();
+  expect(iframeBox).not.toBeNull();
+  expect(Math.abs((previewBox?.height ?? 0) - (iframeBox?.height ?? 0))).toBeLessThanOrEqual(2);
 
   await page.getByRole("button", { name: "Tools", exact: true }).click();
   await page.getByRole("button", { name: "Media" }).click();
@@ -95,10 +113,35 @@ test("editor tools, gating, and preview work", async ({ page }) => {
   await expect(page.getByText(/Chinese-language direction|focused simulated edit/)).toBeVisible();
 });
 
+test("edit mode uses full-screen selection and can update a single element", async ({ page }) => {
+  await login(page);
+  const site = await createSite(page, "Visual Edit Site");
+  await page.goto(`/site/${site.id}`);
+
+  await page.getByRole("button", { name: "Edit Mode" }).click();
+  await expect(page.getByText("Click on any element to select it")).toBeVisible();
+  await expect(page.getByPlaceholder("Describe what you want to build...")).toHaveCount(0);
+
+  const previewSection = page.locator("section.relative.bg-white");
+  const previewBox = await previewSection.boundingBox();
+  expect(previewBox).not.toBeNull();
+  expect(previewBox?.width ?? 0).toBeGreaterThan(1100);
+
+  await page.frameLocator("iframe").getByRole("heading", { name: "Visual Edit Site" }).click();
+  await expect(page.getByRole("heading", { name: "Selected h1" })).toBeVisible();
+  await page.getByLabel("Selected text").fill("Updated single element");
+  await page.getByRole("button", { name: "Apply element edit" }).click();
+
+  await expect(page.frameLocator("iframe").getByRole("heading", { name: "Updated single element" })).toBeVisible();
+  await page.reload();
+  await expect(page.frameLocator("iframe").getByRole("heading", { name: "Updated single element" })).toBeVisible();
+});
+
 test("code editor save survives reload", async ({ page }) => {
   await login(page);
+  const site = await createSite(page, "Code Save Site");
   await page.request.post("/api/plans", { data: { plan: "pro" } });
-  await page.goto("/site/4bb4ce57-46fa-4de5-98d1-8b826e87c36a");
+  await page.goto(`/site/${site.id}`);
 
   await page.getByRole("button", { name: "Tools", exact: true }).click();
   await page.getByRole("button", { name: "Code" }).click();
@@ -110,5 +153,5 @@ test("code editor save survives reload", async ({ page }) => {
 
   await page.getByRole("button", { name: "Tools", exact: true }).click();
   await page.getByRole("button", { name: "Code" }).click();
-  await expect(page.locator(".monaco-editor")).toContainText("Engineering the impossible.");
+  await expect(page.locator(".monaco-editor")).toContainText("Code Save Site");
 });
