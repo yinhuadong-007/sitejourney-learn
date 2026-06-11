@@ -5,14 +5,16 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  ChevronDown,
   Clock,
   Code2,
   Database,
+  Eye,
   Globe2,
   History,
   ImageIcon,
-  Laptop,
   Monitor,
+  PanelLeft,
   RefreshCcw,
   Rocket,
   SearchCheck,
@@ -24,6 +26,7 @@ import {
   Tablet,
   Sparkles,
   Trash2,
+  UserCircle,
   X,
   Wand2,
 } from "lucide-react";
@@ -75,6 +78,18 @@ type SelectedElement = {
 };
 
 type DevicePreview = "desktop" | "tablet" | "mobile";
+type PreviewRoute = string;
+type ToolbarMenu = "device" | "route" | null;
+type PreviewRouteOption = {
+  label: string;
+  value: PreviewRoute;
+};
+
+const deviceOptions = [
+  { label: "Desktop", ariaLabel: "Desktop preview", value: "desktop", Icon: Monitor },
+  { label: "Tablet", ariaLabel: "Tablet preview", value: "tablet", Icon: Tablet },
+  { label: "Mobile", ariaLabel: "Mobile preview", value: "mobile", Icon: Smartphone },
+] as const;
 
 export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload; userPlan: string; userEmail: string }) {
   const [currentSite, setCurrentSite] = useState(site);
@@ -86,6 +101,8 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
   const [selectedTextDraft, setSelectedTextDraft] = useState("");
   const [previewOnly, setPreviewOnly] = useState(false);
   const [devicePreview, setDevicePreview] = useState<DevicePreview>("desktop");
+  const [previewRoute, setPreviewRoute] = useState<PreviewRoute>("/");
+  const [openToolbarMenu, setOpenToolbarMenu] = useState<ToolbarMenu>(null);
   const [activeFile, setActiveFile] = useState(site.files[0]?.path ?? "index.html");
   const [fileDraft, setFileDraft] = useState(site.files.find((file) => file.path === activeFile)?.content ?? "");
   const [prompt, setPrompt] = useState("");
@@ -103,6 +120,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
       if (event.key === "Escape") {
         setSelecting(false);
         setSelectedElement(null);
+        setOpenToolbarMenu(null);
       }
     }
     window.addEventListener("keydown", handleKey);
@@ -112,6 +130,17 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
   const creditsRemaining = currentSite.creditsTotal - currentSite.creditsUsed;
   const html = currentSite.files.find((file) => file.path === "index.html")?.content ?? "<main>No preview</main>";
   const canUsePaidTools = plan !== "free";
+  const routeOptions = getPreviewRoutes(html);
+
+  useEffect(() => {
+    if (routeOptions.length === 0) {
+      if (previewRoute !== "/") setPreviewRoute("/");
+      return;
+    }
+    if (!routeOptions.some((route) => route.value === previewRoute)) {
+      setPreviewRoute(routeOptions[0].value);
+    }
+  }, [previewRoute, routeOptions]);
 
   function positionSelectedElement(target: HTMLElement) {
     const rect = target.getBoundingClientRect();
@@ -437,6 +466,9 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
         {editMode ? <div className="absolute inset-0 z-20 bg-slate-950/35 backdrop-blur-[1px]" aria-hidden="true" /> : null}
         <div className="relative z-10 flex items-center gap-3">
           <Link href="/dashboard" className="font-semibold">SiteJourney</Link>
+          <button type="button" title="Sidebar" aria-label="Sidebar" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-300 hover:bg-slate-900">
+            <PanelLeft className="h-4 w-4" />
+          </button>
           {!previewOnly && !editMode ? (
             <Button
               variant="secondary"
@@ -452,6 +484,22 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
             </Button>
           ) : null}
         </div>
+        {!previewOnly ? (
+          <div className="absolute left-1/2 top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5">
+            <Button onClick={() => setModal("tools")}><Settings className="h-4 w-4" />Tools<ChevronDown className="h-3.5 w-3.5" /></Button>
+            <PreviewToolbar
+              devicePreview={devicePreview}
+              previewRoute={previewRoute}
+              routeOptions={routeOptions}
+              openMenu={openToolbarMenu}
+              setOpenMenu={setOpenToolbarMenu}
+              setDevicePreview={setDevicePreview}
+              setPreviewRoute={setPreviewRoute}
+              refreshPreview={() => setRefreshKey((value) => value + 1)}
+              openPreview={() => setPreviewOnly(true)}
+            />
+          </div>
+        ) : null}
         {!previewOnly && editMode ? (
           <Button
             className="absolute left-28 top-1/2 z-30 -translate-y-1/2"
@@ -470,12 +518,9 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
         <div className="relative z-10 flex items-center gap-2">
           {!previewOnly ? (
             <>
-              <Button onClick={() => setModal("tools")}><Settings className="h-4 w-4" />Tools</Button>
-              <DeviceButtons value={devicePreview} onChange={setDevicePreview} />
-              <Button title="Refresh preview" onClick={() => setRefreshKey((value) => value + 1)}><RefreshCcw className="h-4 w-4" /></Button>
-              <Button title="Preview" onClick={() => setPreviewOnly(true)}><Monitor className="h-4 w-4" /></Button>
               <Button title="Site History" onClick={() => setModal("history")}><History className="h-4 w-4" /></Button>
               <Button variant="primary" onClick={() => setModal("launch")}><Rocket className="h-4 w-4" />Launch Website</Button>
+              <Button title="Account" aria-label="Account"><UserCircle className="h-4 w-4" /></Button>
             </>
           ) : (
             <>
@@ -485,6 +530,18 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
           )}
         </div>
       </header>
+
+      {previewOnly ? (
+        <FullscreenPreview
+          html={html}
+          refreshKey={refreshKey}
+          devicePreview={devicePreview}
+          previewRoute={previewRoute}
+          setDevicePreview={setDevicePreview}
+          refreshPreview={() => setRefreshKey((value) => value + 1)}
+          closePreview={() => setPreviewOnly(false)}
+        />
+      ) : null}
 
       {selecting ? (
         <div className="pointer-events-none fixed left-1/2 top-16 z-30 -translate-x-1/2 rounded-full bg-green-600 px-4 py-2 text-sm shadow-lg">
@@ -517,7 +574,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
                     : "mx-auto w-[390px]",
               )}
             >
-              <iframe ref={iframeRef} key={refreshKey} title="Sandpack Preview" className="h-full w-full border-0 bg-white" srcDoc={html} onLoad={attachPreviewHandlers} />
+              <iframe ref={iframeRef} key={`${refreshKey}-${previewRoute}`} title="Sandpack Preview" className="h-full w-full border-0 bg-white" srcDoc={html} onLoad={attachPreviewHandlers} />
             </div>
           </div>
       {editMode && selectedElement ? (
@@ -659,6 +716,87 @@ function getVisibleText(element: Element) {
   return (element.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
 }
 
+function getPreviewRoutes(html: string): PreviewRouteOption[] {
+  if (!html.trim()) return [];
+
+  try {
+    if (typeof DOMParser !== "undefined") {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      return extractRouteOptionsFromDocument(doc);
+    }
+  } catch {
+    // Fall back to a string scan during non-browser execution.
+  }
+
+  return extractRouteOptionsFromMarkup(html);
+}
+
+function extractRouteOptionsFromDocument(doc: Document): PreviewRouteOption[] {
+  const navNodes = Array.from(doc.querySelectorAll("nav a, nav button, nav span"));
+  const routes = navNodes
+    .map((node) => {
+      const href = node instanceof HTMLAnchorElement ? node.getAttribute("href") : null;
+      const label = normalizeRouteLabel(node.textContent ?? "");
+      return buildRouteOption(label, href);
+    })
+    .filter((route): route is PreviewRouteOption => route !== null);
+
+  return dedupeRoutes(routes);
+}
+
+function extractRouteOptionsFromMarkup(html: string): PreviewRouteOption[] {
+  const navMatch = html.match(/<nav[\s\S]*?>([\s\S]*?)<\/nav>/i);
+  if (!navMatch) return [];
+
+  const entries = Array.from(navMatch[1].matchAll(/<(a|button|span)([^>]*)>([\s\S]*?)<\/\1>/gi))
+    .map((match) => {
+      const attrs = match[2] ?? "";
+      const text = stripHtml(match[3] ?? "");
+      const hrefMatch = attrs.match(/href=["']([^"']+)["']/i);
+      return buildRouteOption(normalizeRouteLabel(text), hrefMatch?.[1] ?? null);
+    })
+    .filter((route): route is PreviewRouteOption => route !== null);
+
+  return dedupeRoutes(entries);
+}
+
+function buildRouteOption(label: string, href: string | null): PreviewRouteOption | null {
+  if (!label) return null;
+
+  if (href) {
+    if (href.startsWith("/")) return { label, value: href };
+    if (href.startsWith("#") && href.length > 1) return { label, value: `/${slugifyRoute(href.slice(1))}` };
+  }
+
+  return { label, value: `/${slugifyRoute(label)}` };
+}
+
+function normalizeRouteLabel(value: string) {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+function stripHtml(value: string) {
+  return value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function slugifyRoute(value: string) {
+  const slug = value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  return slug || "home";
+}
+
+function dedupeRoutes(routes: PreviewRouteOption[]) {
+  const seen = new Set<string>();
+  return routes.filter((route) => {
+    if (seen.has(route.value)) return false;
+    seen.add(route.value);
+    return true;
+  });
+}
+
 function ChatPanel({
   messages,
   creditsRemaining,
@@ -701,31 +839,165 @@ function ChatPanel({
   );
 }
 
-function DeviceButtons({ value, onChange }: { value: DevicePreview; onChange: (value: DevicePreview) => void }) {
-  const devices = [
-    ["Desktop preview", Laptop, "desktop"],
-    ["Tablet preview", Tablet, "tablet"],
-    ["Mobile preview", Smartphone, "mobile"],
-  ] as const;
+function PreviewToolbar({
+  devicePreview,
+  previewRoute,
+  routeOptions,
+  openMenu,
+  setOpenMenu,
+  setDevicePreview,
+  setPreviewRoute,
+  refreshPreview,
+  openPreview,
+}: {
+  devicePreview: DevicePreview;
+  previewRoute: PreviewRoute;
+  routeOptions: PreviewRouteOption[];
+  openMenu: ToolbarMenu;
+  setOpenMenu: (menu: ToolbarMenu) => void;
+  setDevicePreview: (device: DevicePreview) => void;
+  setPreviewRoute: (route: PreviewRoute) => void;
+  refreshPreview: () => void;
+  openPreview: () => void;
+}) {
+  const activeDevice = deviceOptions.find((device) => device.value === devicePreview) ?? deviceOptions[0];
+  const ActiveDeviceIcon = activeDevice.Icon;
 
   return (
-    <div className="flex rounded-md border border-slate-700">
-      {devices.map(([label, Icon, device]) => (
-        <button
-          key={label}
-          type="button"
-          title={label}
-          aria-label={label}
-          aria-pressed={value === device}
-          onClick={() => onChange(device)}
+    <div className="relative flex h-9 items-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-sm">
+      <button
+        type="button"
+        title="Device preview"
+        aria-label="Device preview"
+        className="inline-flex h-full items-center gap-1 rounded-l-md px-2.5 hover:bg-slate-50"
+        onClick={() => setOpenMenu(openMenu === "device" ? null : "device")}
+      >
+        <ActiveDeviceIcon className="h-4 w-4" />
+      </button>
+      <div className="h-5 w-px bg-slate-200" />
+      <button
+        type="button"
+        aria-label={`Route ${previewRoute}`}
+        className="inline-flex h-full min-w-24 items-center gap-1 px-2.5 text-sm hover:bg-slate-50"
+        onClick={() => setOpenMenu(openMenu === "route" ? null : "route")}
+      >
+        <span>{previewRoute}</span>
+        <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+      </button>
+      <div className="h-5 w-px bg-slate-200" />
+      <button type="button" title="Refresh preview" aria-label="Refresh preview" className="inline-flex h-full items-center px-2.5 hover:bg-slate-50" onClick={refreshPreview}>
+        <RefreshCcw className="h-4 w-4" />
+      </button>
+      <button type="button" title="Open full preview" aria-label="Open full preview" className="inline-flex h-full items-center rounded-r-md px-2.5 hover:bg-slate-50" onClick={openPreview}>
+        <Eye className="h-4 w-4" />
+      </button>
+
+      {openMenu === "device" ? (
+        <div className="absolute left-0 top-10 z-40 w-36 rounded-md border border-slate-200 bg-white p-1 text-slate-700 shadow-lg">
+          {deviceOptions.map(({ label, ariaLabel, value, Icon }) => (
+            <button
+              key={value}
+              type="button"
+              aria-label={ariaLabel}
+              className={cn(
+                "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-slate-100",
+                devicePreview === value && "bg-slate-100 text-slate-950",
+              )}
+              onClick={() => {
+                setDevicePreview(value);
+                setOpenMenu(null);
+              }}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {openMenu === "route" ? (
+        <div className="absolute left-9 top-10 z-40 w-44 rounded-md border border-slate-200 bg-white p-1 text-slate-700 shadow-lg">
+          {routeOptions.map((route) => (
+            <button
+              key={route.value}
+              type="button"
+              className={cn(
+                "block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-slate-100",
+                previewRoute === route.value && "bg-slate-100 text-slate-950",
+              )}
+              onClick={() => {
+                setPreviewRoute(route.value);
+                setOpenMenu(null);
+              }}
+            >
+              {route.value}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function FullscreenPreview({
+  html,
+  refreshKey,
+  devicePreview,
+  previewRoute,
+  setDevicePreview,
+  refreshPreview,
+  closePreview,
+}: {
+  html: string;
+  refreshKey: number;
+  devicePreview: DevicePreview;
+  previewRoute: PreviewRoute;
+  setDevicePreview: (device: DevicePreview) => void;
+  refreshPreview: () => void;
+  closePreview: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 bg-[#111214] text-slate-200">
+      <div className="relative flex h-10 items-center justify-center border-b border-black/20 bg-[#1b1c1f]">
+        <div className="flex items-center gap-5">
+          {deviceOptions.map(({ ariaLabel, value, Icon }) => (
+            <button
+              key={value}
+              type="button"
+              title={ariaLabel}
+              aria-label={ariaLabel}
+              aria-pressed={devicePreview === value}
+              className={cn(
+                "inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 hover:bg-white/10 hover:text-white",
+                devicePreview === value && "bg-white/15 text-white",
+              )}
+              onClick={() => setDevicePreview(value)}
+            >
+              <Icon className="h-4 w-4" />
+            </button>
+          ))}
+          <button type="button" title="Refresh preview" aria-label="Refresh preview" className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-400 hover:bg-white/10 hover:text-white" onClick={refreshPreview}>
+            <RefreshCcw className="h-4 w-4" />
+          </button>
+        </div>
+        <button type="button" title="Close preview" aria-label="Close preview" className="absolute right-4 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-slate-400 hover:bg-white/10 hover:text-white" onClick={closePreview}>
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="h-[calc(100vh-40px)] overflow-auto bg-black p-4">
+        <div
           className={cn(
-            "p-2 text-slate-300 hover:bg-slate-800",
-            value === device && "bg-slate-800 text-white",
+            "mx-auto h-full bg-white",
+            devicePreview === "desktop"
+              ? "w-full"
+              : devicePreview === "tablet"
+                ? "w-[768px]"
+                : "w-[390px]",
           )}
         >
-          <Icon className="h-4 w-4" />
-        </button>
-      ))}
+          <iframe key={`fullscreen-${refreshKey}-${previewRoute}`} title="Full Preview" className="h-full w-full border-0 bg-white" srcDoc={html} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -11,3 +11,5 @@
 - Extend the edit-mode overlay so the top-left SiteJourney link is also blocked while Exit Edit Mode stays clickable.
 - Remove the full-width green edit-mode selection banner so the preview area stays clean.
 - Remove the edit-mode Chat entry and drawer entirely so editing stays focused on selection only.
+- Rebuild the top toolbar to match the reference layout with collapsed device selection, route switching, refresh, and an eye-triggered full preview overlay.
+- Generate the route-switcher menu dynamically from the current preview HTML navigation instead of hardcoding route names.

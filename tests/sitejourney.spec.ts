@@ -86,17 +86,31 @@ test("editor tools, gating, and preview work", async ({ page }) => {
   expect(iframeBox).not.toBeNull();
   expect(Math.abs((previewBox?.height ?? 0) - (iframeBox?.height ?? 0))).toBeLessThanOrEqual(2);
 
+  await page.getByRole("button", { name: "Device preview" }).click();
   await page.getByRole("button", { name: "Tablet preview" }).click();
   const tabletBox = await iframe.boundingBox();
   expect(tabletBox).not.toBeNull();
   expect(Math.abs((tabletBox?.width ?? 0) - (iframeBox?.width ?? 0))).toBeGreaterThan(20);
   expect(Math.abs((tabletBox?.x ?? 0) - ((previewBox?.x ?? 0) + ((previewBox?.width ?? 0) - (tabletBox?.width ?? 0)) / 2))).toBeLessThanOrEqual(16);
 
+  await page.getByRole("button", { name: "Device preview" }).click();
   await page.getByRole("button", { name: "Mobile preview" }).click();
   const mobileBox = await iframe.boundingBox();
   expect(mobileBox).not.toBeNull();
   expect(mobileBox?.width ?? 0).toBeLessThan(tabletBox?.width ?? 0);
   expect(Math.abs((mobileBox?.x ?? 0) - ((previewBox?.x ?? 0) + ((previewBox?.width ?? 0) - (mobileBox?.width ?? 0)) / 2))).toBeLessThanOrEqual(16);
+
+  await page.getByRole("button", { name: "Route /services" }).click();
+  await expect(page.getByRole("button", { name: "/services", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "/process", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "/contact", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "/contact", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Route /contact" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Open full preview" }).click();
+  await expect(page.locator('iframe[title="Full Preview"]')).toBeVisible();
+  await page.getByRole("button", { name: "Close preview" }).click();
+  await expect(page.locator('iframe[title="Full Preview"]')).toHaveCount(0);
 
   await page.getByRole("button", { name: "Tools", exact: true }).click();
   await page.getByRole("button", { name: "Media" }).click();
@@ -113,9 +127,11 @@ test("editor tools, gating, and preview work", async ({ page }) => {
   await expect(page.getByText("index.html")).toBeVisible();
   await page.keyboard.press("Escape");
 
+  await page.getByRole("button", { name: "Device preview" }).click();
   await expect(page.getByRole("button", { name: "Desktop preview" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tablet preview" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mobile preview" })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Edit Mode" }).click();
   await expect(page.getByText(/Click on any element/)).toBeVisible();
