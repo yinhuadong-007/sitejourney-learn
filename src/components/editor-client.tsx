@@ -18,10 +18,14 @@ import {
   Rocket,
   SearchCheck,
   Send,
+  SendHorizontal,
   Settings,
   Share2,
   Smartphone,
   Tablet,
+  Sparkles,
+  Trash2,
+  X,
   Wand2,
 } from "lucide-react";
 import { Button } from "./ui/button";
@@ -64,7 +68,10 @@ type ModalName =
 type SelectedElement = {
   selector: string;
   tagName: string;
+  depth: number;
+  label: string;
   text: string;
+  rect: { top: number; left: number; width: number; height: number };
 };
 
 export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload; userPlan: string; userEmail: string }) {
@@ -85,6 +92,9 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
   const [seoBoosted, setSeoBoosted] = useState(false);
   const [integrationDraft, setIntegrationDraft] = useState(Object.fromEntries(site.integrations.map((item) => [item.provider, item.value])));
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const inspectorCleanupRef = useRef<(() => void) | null>(null);
+  const selectedElementRef = useRef<HTMLElement | null>(null);
+  const hoveredElementRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
@@ -102,49 +112,173 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
   const html = currentSite.files.find((file) => file.path === "index.html")?.content ?? "<main>No preview</main>";
   const canUsePaidTools = plan !== "free";
 
+  function positionSelectedElement(target: HTMLElement) {
+    const rect = target.getBoundingClientRect();
+    const depth = getElementDepth(target);
+    setSelectedElement({
+      selector: getElementSelector(target),
+      tagName: target.tagName.toLowerCase(),
+      depth,
+      label: getElementLabel(target),
+      text: getVisibleText(target),
+      rect: {
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+      },
+    });
+  }
+
+  function clearInspectorState() {
+    inspectorCleanupRef.current?.();
+    inspectorCleanupRef.current = null;
+    selectedElementRef.current = null;
+    hoveredElementRef.current = null;
+    setSelectedElement(null);
+    setSelectedTextDraft("");
+    setSelecting(false);
+  }
+
   const attachPreviewHandlers = useCallback(() => {
     const doc = iframeRef.current?.contentDocument;
     if (!doc) return;
+    const inspectorDoc = doc;
 
-    doc.querySelectorAll("[data-sj-selected='true']").forEach((node) => {
-      if (doc.defaultView && node instanceof doc.defaultView.HTMLElement) {
-        node.style.outline = "";
-        node.style.outlineOffset = "";
-        node.removeAttribute("data-sj-selected");
+    inspectorCleanupRef.current?.();
+    inspectorCleanupRef.current = null;
+    selectedElementRef.current = null;
+    hoveredElementRef.current = null;
+
+    if (!editMode) return;
+
+    const view = inspectorDoc.defaultView;
+    if (!view || !inspectorDoc.head || !inspectorDoc.body) return;
+    const inspectorView = view;
+
+    const style = inspectorDoc.createElement("style");
+    style.dataset.sitejourney = "inspector";
+    style.textContent = `
+      html[data-sitejourney-editing="true"] [data-sitejourney-hover="true"] {
+        outline: 2px solid var(--sitejourney-highlight, #38bdf8) !important;
+        outline-offset: 3px !important;
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--sitejourney-highlight, #38bdf8) 30%, transparent) !important;
       }
-    });
+      html[data-sitejourney-editing="true"] [data-sitejourney-selected="true"] {
+        outline: 3px solid #22c55e !important;
+        outline-offset: 4px !important;
+        box-shadow: 0 0 0 3px color-mix(in srgb, #22c55e 24%, transparent) !important;
+      }
+    `;
+    inspectorDoc.head.appendChild(style);
+    inspectorDoc.documentElement.setAttribute("data-sitejourney-editing", "true");
 
     if (selectedElement) {
-      const selected = doc.querySelector(selectedElement.selector);
-      if (doc.defaultView && selected instanceof doc.defaultView.HTMLElement) {
-        selected.style.outline = "3px solid #22c55e";
-        selected.style.outlineOffset = "4px";
-        selected.setAttribute("data-sj-selected", "true");
+      const selected = inspectorDoc.querySelector(selectedElement.selector);
+      if (selected instanceof inspectorView.HTMLElement) {
+        selectedElementRef.current = selected;
+        selected.setAttribute("data-sitejourney-selected", "true");
+        selected.style.setProperty("--sitejourney-highlight", "#22c55e");
       }
     }
 
-    doc.body.style.cursor = editMode ? "crosshair" : "";
-    doc.onclick = (event) => {
-      if (!editMode) return;
+    function clearSelectedHighlight() {
+      if (!selectedElementRef.current) return;
+      selectedElementRef.current.removeAttribute("data-sitejourney-selected");
+      selectedElementRef.current.removeAttribute("data-sitejourney-hover");
+      selectedElementRef.current.style.removeProperty("--sitejourney-highlight");
+      selectedElementRef.current = null;
+    }
+
+    function clearHoverHighlight() {
+      if (hoveredElementRef.current) {
+        hoveredElementRef.current.removeAttribute("data-sitejourney-hover");
+        hoveredElementRef.current.style.removeProperty("--sitejourney-highlight");
+      }
+      hoveredElementRef.current = null;
+    }
+
+    function setHoverHighlight(target: HTMLElement) {
+      if (target === selectedElementRef.current) {
+        clearHoverHighlight();
+        return;
+      }
+      if (hoveredElementRef.current && hoveredElementRef.current !== target && hoveredElementRef.current !== selectedElementRef.current) {
+        hoveredElementRef.current.removeAttribute("data-sitejourney-hover");
+        hoveredElementRef.current.style.removeProperty("--sitejourney-highlight");
+      }
+      hoveredElementRef.current = target;
+      target.setAttribute("data-sitejourney-hover", "true");
+      target.style.setProperty("--sitejourney-highlight", getDepthColor(getElementDepth(target)));
+    }
+
+    function selectInspectableElement(target: HTMLElement) {
+      clearHoverHighlight();
+      clearSelectedHighlight();
+      selectedElementRef.current = target;
+      target.setAttribute("data-sitejourney-selected", "true");
+      target.style.setProperty("--sitejourney-highlight", "#22c55e");
+      positionSelectedElement(target);
+      setSelectedTextDraft(getVisibleText(target));
+      setSelecting(false);
+    }
+
+    function resolveInspectableTarget(clientX: number, clientY: number) {
+      const elements = inspectorDoc.elementsFromPoint(clientX, clientY);
+      for (const element of elements) {
+        if (!(element instanceof inspectorView.HTMLElement)) continue;
+        const tagName = element.tagName.toLowerCase();
+        if (tagName === "html" || tagName === "body") continue;
+        return element;
+      }
+      return null;
+    }
+
+    const handleMouseMove = (event: MouseEvent) => {
+      const target = resolveInspectableTarget(event.clientX, event.clientY);
+      if (!target) {
+        clearHoverHighlight();
+        return;
+      }
+      setHoverHighlight(target);
+    };
+
+    const handleMouseLeave = () => {
+      clearHoverHighlight();
+    };
+
+    const handleClick = (event: MouseEvent) => {
       const target = event.target;
-      if (!doc.defaultView || !(target instanceof doc.defaultView.HTMLElement)) return;
+      if (!(target instanceof inspectorView.HTMLElement)) return;
+      const tagName = target.tagName.toLowerCase();
+      if (tagName === "html" || tagName === "body") return;
       event.preventDefault();
       event.stopPropagation();
+      selectInspectableElement(target);
+    };
 
-      const selector = getElementSelector(target);
-      const nextElement = {
-        selector,
-        tagName: target.tagName.toLowerCase(),
-        text: target.textContent?.trim() ?? "",
-      };
-      setSelectedElement(nextElement);
-      setSelectedTextDraft(nextElement.text);
-      setSelecting(false);
+    inspectorDoc.body.style.cursor = "crosshair";
+    inspectorDoc.addEventListener("mousemove", handleMouseMove);
+    inspectorDoc.addEventListener("click", handleClick, true);
+    inspectorDoc.documentElement.addEventListener("mouseleave", handleMouseLeave);
+
+    inspectorCleanupRef.current = () => {
+      clearHoverHighlight();
+      clearSelectedHighlight();
+      inspectorDoc.removeEventListener("mousemove", handleMouseMove);
+      inspectorDoc.removeEventListener("click", handleClick, true);
+      inspectorDoc.documentElement.removeEventListener("mouseleave", handleMouseLeave);
+      inspectorDoc.documentElement.removeAttribute("data-sitejourney-editing");
+      style.remove();
     };
   }, [editMode, selectedElement]);
 
   useEffect(() => {
     attachPreviewHandlers();
+    return () => {
+      inspectorCleanupRef.current?.();
+      inspectorCleanupRef.current = null;
+    };
   }, [attachPreviewHandlers, refreshKey, html]);
 
   function openTool(name: Exclude<ModalName, null>) {
@@ -282,6 +416,20 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
     ["Integrations", Globe2, "integrations"],
   ] as const;
 
+  const inspectorCardWidth = 320;
+  const inspectorCardHeight = 188;
+  const inspectorCardLeft = selectedElement
+    ? Math.min(
+        Math.max(selectedElement.rect.left + selectedElement.rect.width / 2 - inspectorCardWidth / 2, 16),
+        Math.max(16, selectedElement.rect.left + selectedElement.rect.width - inspectorCardWidth - 12),
+      )
+    : 0;
+  const inspectorCardTop = selectedElement
+    ? selectedElement.rect.top > inspectorCardHeight + 40
+      ? Math.max(16, selectedElement.rect.top - inspectorCardHeight - 12)
+      : selectedElement.rect.top + selectedElement.rect.height + 12
+    : 0;
+
   return (
     <main className={`min-h-screen bg-slate-950 text-slate-100 ${previewOnly ? "overflow-hidden" : ""}`}>
       <header className="flex h-14 items-center justify-between border-b border-slate-800 px-4">
@@ -352,6 +500,64 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
             </button>
           ) : null}
           <iframe ref={iframeRef} key={refreshKey} title="Sandpack Preview" className="absolute inset-0 h-full w-full border-0 bg-white" srcDoc={html} onLoad={attachPreviewHandlers} />
+      {editMode && selectedElement ? (
+        <div
+          data-testid="selected-element-panel"
+          className="pointer-events-auto absolute z-30 w-[324px] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_18px_40px_rgba(15,23,42,0.16)] backdrop-blur"
+          style={{
+            left: `${inspectorCardLeft}px`,
+            top: `${inspectorCardTop}px`,
+          }}
+        >
+          <div className="flex items-center gap-2 px-3 pt-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <Sparkles className="h-4 w-4 shrink-0 text-indigo-500" />
+              <span className="truncate text-sm font-medium text-slate-700">Editing this area..</span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#1e3a8a] px-3 py-1 text-[11px] font-semibold text-white shadow-sm">
+                <span className="text-[10px] leading-none">{`</>`}</span>
+                <span>{`<${selectedElement.tagName}>`}</span>
+              </span>
+            </div>
+            <div className="ml-auto flex items-center gap-1">
+              <button
+                type="button"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                onClick={clearInspectorState}
+                aria-label="Delete selection"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                onClick={clearInspectorState}
+                aria-label="Close element editor"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+          <div className="px-3 pb-3 pt-2">
+            <div className="flex items-center gap-2">
+              <input
+                id="selected-text"
+                className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-blue-400"
+                value={selectedTextDraft}
+                placeholder="Describe your edit..."
+                onChange={(event) => setSelectedTextDraft(event.target.value)}
+              />
+              <button
+                type="button"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50"
+                onClick={saveSelectedElement}
+                aria-label="Send edit"
+              >
+                <SendHorizontal className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
         </section>
       </section>
 
@@ -374,24 +580,6 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
             className="h-[calc(100vh-112px)] border-r-0"
           />
         </div>
-      ) : null}
-
-      {editMode && selectedElement ? (
-        <aside className="fixed inset-y-14 right-0 z-40 flex w-[min(380px,calc(100vw-32px))] flex-col border-l border-slate-200 bg-white text-slate-950 shadow-2xl">
-          <div className="border-b border-slate-200 p-4">
-            <p className="text-xs font-semibold uppercase text-slate-500">Selected element</p>
-            <h2 className="mt-1 text-lg font-semibold">Selected {selectedElement.tagName}</h2>
-            <p className="mt-1 truncate text-xs text-slate-500">{selectedElement.selector}</p>
-          </div>
-          <div className="flex-1 space-y-4 overflow-auto p-4">
-            <label className="block text-sm font-semibold" htmlFor="selected-text">Selected text</label>
-            <textarea id="selected-text" className="min-h-36 w-full resize-none rounded-md border border-slate-300 p-3 text-sm" value={selectedTextDraft} onChange={(event) => setSelectedTextDraft(event.target.value)} />
-          </div>
-          <div className="flex items-center justify-between border-t border-slate-200 p-4">
-            <Button type="button" onClick={() => { setSelectedElement(null); setSelecting(true); }}>Pick another</Button>
-            <Button type="button" variant="primary" onClick={saveSelectedElement}>Apply element edit</Button>
-          </div>
-        </aside>
       ) : null}
 
       <Modal open={modal === "tools"} onOpenChange={() => setModal(null)} title="Tools">
@@ -444,6 +632,32 @@ function getElementSelector(element: HTMLElement) {
     current = parent;
   }
   return parts.join(" > ");
+}
+
+const highlightPalette = ["#38bdf8", "#34d399", "#f59e0b", "#a78bfa", "#f472b6", "#f97316"];
+
+function getElementDepth(element: Element) {
+  let depth = 0;
+  let current = element.parentElement;
+  while (current && current.tagName !== "BODY") {
+    if (current.tagName !== "HTML") depth += 1;
+    current = current.parentElement;
+  }
+  return depth;
+}
+
+function getElementLabel(element: Element) {
+  const tag = element.tagName.toLowerCase();
+  const id = (element as HTMLElement).id ? `#${(element as HTMLElement).id}` : "";
+  return `${tag}${id}`;
+}
+
+function getDepthColor(depth: number) {
+  return highlightPalette[depth % highlightPalette.length];
+}
+
+function getVisibleText(element: Element) {
+  return (element.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
 }
 
 function ChatPanel({

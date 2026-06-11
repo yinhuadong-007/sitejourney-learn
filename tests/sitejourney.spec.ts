@@ -127,14 +127,40 @@ test("edit mode uses full-screen selection and can update a single element", asy
   expect(previewBox).not.toBeNull();
   expect(previewBox?.width ?? 0).toBeGreaterThan(1100);
 
-  await page.frameLocator("iframe").getByRole("heading", { name: "Visual Edit Site" }).click();
-  await expect(page.getByRole("heading", { name: "Selected h1" })).toBeVisible();
-  await page.getByLabel("Selected text").fill("Updated single element");
-  await page.getByRole("button", { name: "Apply element edit" }).click();
+  const iframe = page.frameLocator("iframe");
+  const footer = iframe.locator("footer");
+  const heroHeading = iframe.getByRole("heading", { name: "Visual Edit Site" });
+  const selectedPanel = page.getByTestId("selected-element-panel");
 
-  await expect(page.frameLocator("iframe").getByRole("heading", { name: "Updated single element" })).toBeVisible();
+  await footer.hover();
+  await expect(footer).toHaveCSS("outline-color", "rgb(56, 189, 248)");
+
+  await heroHeading.hover();
+  await expect(heroHeading).toHaveCSS("outline-color", "rgb(245, 158, 11)");
+
+  await heroHeading.click();
+  await expect(page.getByText("Editing this area..")).toBeVisible();
+  await expect(page.getByText("<h1>", { exact: false })).toBeVisible();
+  await expect(heroHeading).toHaveCSS("outline-color", "rgb(34, 197, 94)");
+  const heroBox = await heroHeading.boundingBox();
+  const selectedPanelBox = await selectedPanel.boundingBox();
+  expect(selectedPanelBox).not.toBeNull();
+  expect(heroBox).not.toBeNull();
+  expect(Math.abs((selectedPanelBox?.x ?? 0) - (heroBox?.x ?? 0))).toBeLessThan(250);
+  expect(Math.abs((selectedPanelBox?.y ?? 0) - (heroBox?.y ?? 0))).toBeLessThan(250);
+  expect(selectedPanelBox?.width ?? 0).toBeGreaterThan(280);
+  expect(selectedPanelBox?.width ?? 0).toBeLessThan(360);
+
+  await footer.hover();
+  await expect(heroHeading).toHaveCSS("outline-color", "rgb(34, 197, 94)");
+  await expect(footer).toHaveCSS("outline-color", "rgb(56, 189, 248)");
+
+  await page.getByPlaceholder("Describe your edit...").fill("Updated single element");
+  await page.getByRole("button", { name: "Send edit" }).click();
+
+  await expect(iframe.getByRole("heading", { name: "Updated single element" })).toBeVisible();
   await page.reload();
-  await expect(page.frameLocator("iframe").getByRole("heading", { name: "Updated single element" })).toBeVisible();
+  await expect(iframe.getByRole("heading", { name: "Updated single element" })).toBeVisible();
 });
 
 test("code editor save survives reload", async ({ page }) => {
