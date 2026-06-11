@@ -119,6 +119,9 @@ test("editor tools, gating, and preview work", async ({ page }) => {
 
   await page.getByRole("button", { name: "Edit Mode" }).click();
   await expect(page.getByText(/Click on any element/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Chat" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "SiteJourney" }).click({ trial: true, timeout: 2000 })).rejects.toThrow();
+  await expect(page.getByRole("button", { name: "Tools", exact: true }).click({ trial: true, timeout: 2000 })).rejects.toThrow();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Exit Edit Mode" }).click();
 

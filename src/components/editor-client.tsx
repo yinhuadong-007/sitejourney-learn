@@ -12,7 +12,6 @@ import {
   History,
   ImageIcon,
   Laptop,
-  MessageSquare,
   Monitor,
   RefreshCcw,
   Rocket,
@@ -83,7 +82,6 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
   const [modal, setModal] = useState<ModalName>(null);
   const [editMode, setEditMode] = useState(false);
   const [selecting, setSelecting] = useState(false);
-  const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
   const [selectedElement, setSelectedElement] = useState<SelectedElement | null>(null);
   const [selectedTextDraft, setSelectedTextDraft] = useState("");
   const [previewOnly, setPreviewOnly] = useState(false);
@@ -105,7 +103,6 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
       if (event.key === "Escape") {
         setSelecting(false);
         setSelectedElement(null);
-        setChatDrawerOpen(false);
       }
     }
     window.addEventListener("keydown", handleKey);
@@ -436,26 +433,41 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
 
   return (
     <main className={`min-h-screen bg-slate-950 text-slate-100 ${previewOnly ? "overflow-hidden" : ""}`}>
-      <header className="flex h-14 items-center justify-between border-b border-slate-800 px-4">
-        <div className="flex items-center gap-3">
+      <header className="relative flex h-14 items-center justify-between border-b border-slate-800 px-4">
+        {editMode ? <div className="absolute inset-0 z-20 bg-slate-950/35 backdrop-blur-[1px]" aria-hidden="true" /> : null}
+        <div className="relative z-10 flex items-center gap-3">
           <Link href="/dashboard" className="font-semibold">SiteJourney</Link>
-          {!previewOnly ? (
+          {!previewOnly && !editMode ? (
             <Button
-              variant={editMode ? "primary" : "secondary"}
+              variant="secondary"
               onClick={() => {
-                const nextEditMode = !editMode;
-                setEditMode(nextEditMode);
-                setSelecting(nextEditMode);
-                setSelectedElement(null);
-                setChatDrawerOpen(false);
-              }}
+              const nextEditMode = true;
+              setEditMode(nextEditMode);
+              setSelecting(nextEditMode);
+              setSelectedElement(null);
+            }}
             >
               <Wand2 className="h-4 w-4" />
-              {editMode ? "Exit Edit Mode" : "Edit Mode"}
+              Edit Mode
             </Button>
           ) : null}
         </div>
-        <div className="flex items-center gap-2">
+        {!previewOnly && editMode ? (
+          <Button
+            className="absolute left-28 top-1/2 z-30 -translate-y-1/2"
+            variant="primary"
+            onClick={() => {
+              const nextEditMode = false;
+              setEditMode(nextEditMode);
+              setSelecting(nextEditMode);
+              setSelectedElement(null);
+            }}
+          >
+            <Wand2 className="h-4 w-4" />
+            Exit Edit Mode
+          </Button>
+        ) : null}
+        <div className="relative z-10 flex items-center gap-2">
           {!previewOnly ? (
             <>
               <Button onClick={() => setModal("tools")}><Settings className="h-4 w-4" />Tools</Button>
@@ -494,13 +506,6 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
         ) : null}
 
         <section className="relative h-full min-h-0 bg-white">
-          {selecting ? <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-green-600/90 py-2 text-center text-sm text-white">Element selected: hero headline</div> : null}
-          {editMode ? (
-            <button type="button" className="absolute left-4 top-4 z-20 inline-flex items-center gap-2 rounded-md bg-slate-950 px-3 py-2 text-sm font-semibold text-white shadow-lg" onClick={() => setChatDrawerOpen(true)}>
-              <MessageSquare className="h-4 w-4" />
-              Chat
-            </button>
-          ) : null}
           <div className="absolute inset-0 overflow-auto bg-white">
             <div
               className={cn(
@@ -575,25 +580,6 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
       ) : null}
         </section>
       </section>
-
-      {editMode && chatDrawerOpen ? (
-        <div className="fixed inset-y-14 left-0 z-40 w-[min(440px,calc(100vw-32px))] border-r border-slate-800 bg-slate-900 shadow-2xl">
-          <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-            <h2 className="font-semibold">Conversation</h2>
-            <button className="rounded-md px-2 py-1 text-sm text-slate-300 hover:bg-slate-800" type="button" onClick={() => setChatDrawerOpen(false)}>Close</button>
-          </div>
-          <ChatPanel
-            messages={currentSite.editorMessages}
-            creditsRemaining={creditsRemaining}
-            creditsUsed={currentSite.creditsUsed}
-            creditsTotal={currentSite.creditsTotal}
-            prompt={prompt}
-            setPrompt={setPrompt}
-            sendMessage={sendMessage}
-            className="h-[calc(100vh-112px)] border-r-0"
-          />
-        </div>
-      ) : null}
 
       <Modal open={modal === "tools"} onOpenChange={() => setModal(null)} title="Tools">
         <div className="grid gap-2">
