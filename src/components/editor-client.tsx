@@ -28,6 +28,7 @@ import {
   X,
   Wand2,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Modal } from "./ui/modal";
 
@@ -74,6 +75,8 @@ type SelectedElement = {
   rect: { top: number; left: number; width: number; height: number };
 };
 
+type DevicePreview = "desktop" | "tablet" | "mobile";
+
 export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload; userPlan: string; userEmail: string }) {
   const [currentSite, setCurrentSite] = useState(site);
   const [plan, setPlan] = useState(userPlan);
@@ -84,6 +87,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
   const [selectedElement, setSelectedElement] = useState<SelectedElement | null>(null);
   const [selectedTextDraft, setSelectedTextDraft] = useState("");
   const [previewOnly, setPreviewOnly] = useState(false);
+  const [devicePreview, setDevicePreview] = useState<DevicePreview>("desktop");
   const [activeFile, setActiveFile] = useState(site.files[0]?.path ?? "index.html");
   const [fileDraft, setFileDraft] = useState(site.files.find((file) => file.path === activeFile)?.content ?? "");
   const [prompt, setPrompt] = useState("");
@@ -455,7 +459,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
           {!previewOnly ? (
             <>
               <Button onClick={() => setModal("tools")}><Settings className="h-4 w-4" />Tools</Button>
-              <DeviceButtons />
+              <DeviceButtons value={devicePreview} onChange={setDevicePreview} />
               <Button title="Refresh preview" onClick={() => setRefreshKey((value) => value + 1)}><RefreshCcw className="h-4 w-4" /></Button>
               <Button title="Preview" onClick={() => setPreviewOnly(true)}><Monitor className="h-4 w-4" /></Button>
               <Button title="Site History" onClick={() => setModal("history")}><History className="h-4 w-4" /></Button>
@@ -485,8 +489,6 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
             creditsTotal={currentSite.creditsTotal}
             prompt={prompt}
             setPrompt={setPrompt}
-            selecting={selecting}
-            startSelecting={() => setSelecting(true)}
             sendMessage={sendMessage}
           />
         ) : null}
@@ -499,7 +501,20 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
               Chat
             </button>
           ) : null}
-          <iframe ref={iframeRef} key={refreshKey} title="Sandpack Preview" className="absolute inset-0 h-full w-full border-0 bg-white" srcDoc={html} onLoad={attachPreviewHandlers} />
+          <div className="absolute inset-0 overflow-auto bg-white">
+            <div
+              className={cn(
+                "h-full",
+                devicePreview === "desktop"
+                  ? "w-full"
+                  : devicePreview === "tablet"
+                    ? "mx-auto w-[768px]"
+                    : "mx-auto w-[390px]",
+              )}
+            >
+              <iframe ref={iframeRef} key={refreshKey} title="Sandpack Preview" className="h-full w-full border-0 bg-white" srcDoc={html} onLoad={attachPreviewHandlers} />
+            </div>
+          </div>
       {editMode && selectedElement ? (
         <div
           data-testid="selected-element-panel"
@@ -574,8 +589,6 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
             creditsTotal={currentSite.creditsTotal}
             prompt={prompt}
             setPrompt={setPrompt}
-            selecting={selecting}
-            startSelecting={() => setSelecting(true)}
             sendMessage={sendMessage}
             className="h-[calc(100vh-112px)] border-r-0"
           />
@@ -667,8 +680,6 @@ function ChatPanel({
   creditsTotal,
   prompt,
   setPrompt,
-  selecting,
-  startSelecting,
   sendMessage,
   className = "",
 }: {
@@ -678,8 +689,6 @@ function ChatPanel({
   creditsTotal: number;
   prompt: string;
   setPrompt: (value: string) => void;
-  selecting: boolean;
-  startSelecting: () => void;
   sendMessage: () => void;
   className?: string;
 }) {
@@ -698,8 +707,7 @@ function ChatPanel({
           <span>{creditsUsed} / {creditsTotal} credits</span>
         </div>
         <textarea className="min-h-24 w-full resize-none rounded-md border border-slate-700 bg-slate-950 p-3 text-sm" placeholder="Describe what you want to build..." value={prompt} onChange={(event) => setPrompt(event.target.value)} />
-        <div className="mt-3 flex items-center justify-between">
-          <Button onClick={startSelecting}><Wand2 className="h-4 w-4" />{selecting ? "Selecting... (ESC)" : "Visual Editor"}</Button>
+        <div className="mt-3 flex items-center justify-end">
           <Button variant="primary" onClick={sendMessage}><Send className="h-4 w-4" />Send</Button>
         </div>
       </div>
@@ -707,17 +715,28 @@ function ChatPanel({
   );
 }
 
-function DeviceButtons() {
+function DeviceButtons({ value, onChange }: { value: DevicePreview; onChange: (value: DevicePreview) => void }) {
   const devices = [
-    ["Desktop preview", Laptop],
-    ["Tablet preview", Tablet],
-    ["Mobile preview", Smartphone],
+    ["Desktop preview", Laptop, "desktop"],
+    ["Tablet preview", Tablet, "tablet"],
+    ["Mobile preview", Smartphone, "mobile"],
   ] as const;
 
   return (
     <div className="flex rounded-md border border-slate-700">
-      {devices.map(([label, Icon]) => (
-        <button key={label} type="button" title={label} aria-label={label} className="p-2 text-slate-300 hover:bg-slate-800">
+      {devices.map(([label, Icon, device]) => (
+        <button
+          key={label}
+          type="button"
+          title={label}
+          aria-label={label}
+          aria-pressed={value === device}
+          onClick={() => onChange(device)}
+          className={cn(
+            "p-2 text-slate-300 hover:bg-slate-800",
+            value === device && "bg-slate-800 text-white",
+          )}
+        >
           <Icon className="h-4 w-4" />
         </button>
       ))}

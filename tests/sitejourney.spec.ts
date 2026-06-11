@@ -77,6 +77,7 @@ test("editor tools, gating, and preview work", async ({ page }) => {
   await page.goto(`/site/${site.id}`);
   await expect(page.getByText("100 credits remaining")).toBeVisible();
   await expect(page.frameLocator("iframe").getByRole("heading", { name: "Editor Test Site" })).toBeVisible();
+  await expect(page.frameLocator("iframe").getByRole("link", { name: "Start the conversation" })).toHaveCount(0);
 
   const previewSection = page.locator("section.relative.bg-white");
   const iframe = page.locator("iframe");
@@ -84,6 +85,18 @@ test("editor tools, gating, and preview work", async ({ page }) => {
   expect(previewBox).not.toBeNull();
   expect(iframeBox).not.toBeNull();
   expect(Math.abs((previewBox?.height ?? 0) - (iframeBox?.height ?? 0))).toBeLessThanOrEqual(2);
+
+  await page.getByRole("button", { name: "Tablet preview" }).click();
+  const tabletBox = await iframe.boundingBox();
+  expect(tabletBox).not.toBeNull();
+  expect(Math.abs((tabletBox?.width ?? 0) - (iframeBox?.width ?? 0))).toBeGreaterThan(20);
+  expect(Math.abs((tabletBox?.x ?? 0) - ((previewBox?.x ?? 0) + ((previewBox?.width ?? 0) - (tabletBox?.width ?? 0)) / 2))).toBeLessThanOrEqual(16);
+
+  await page.getByRole("button", { name: "Mobile preview" }).click();
+  const mobileBox = await iframe.boundingBox();
+  expect(mobileBox).not.toBeNull();
+  expect(mobileBox?.width ?? 0).toBeLessThan(tabletBox?.width ?? 0);
+  expect(Math.abs((mobileBox?.x ?? 0) - ((previewBox?.x ?? 0) + ((previewBox?.width ?? 0) - (mobileBox?.width ?? 0)) / 2))).toBeLessThanOrEqual(16);
 
   await page.getByRole("button", { name: "Tools", exact: true }).click();
   await page.getByRole("button", { name: "Media" }).click();
@@ -104,9 +117,10 @@ test("editor tools, gating, and preview work", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Tablet preview" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mobile preview" })).toBeVisible();
 
-  await page.getByRole("button", { name: /Visual Editor/i }).click();
+  await page.getByRole("button", { name: "Edit Mode" }).click();
   await expect(page.getByText(/Click on any element/)).toBeVisible();
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Exit Edit Mode" }).click();
 
   await page.getByPlaceholder("Describe what you want to build...").fill("翻译首页");
   await page.getByRole("button", { name: /Send/i }).click();
