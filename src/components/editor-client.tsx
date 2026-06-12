@@ -30,6 +30,7 @@ import {
   X,
   Wand2,
 } from "lucide-react";
+import { getIndexHtml, renderPreviewDocument } from "@/lib/site-preview";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Modal } from "./ui/modal";
@@ -129,7 +130,8 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
   }, []);
 
   const creditsRemaining = currentSite.creditsTotal - currentSite.creditsUsed;
-  const html = currentSite.files.find((file) => file.path === "index.html")?.content ?? "<main>No preview</main>";
+  const html = getIndexHtml(currentSite.files);
+  const previewHtml = renderPreviewDocument(currentSite.files);
   const canUsePaidTools = plan !== "free";
   const routeOptions = getPreviewRoutes(html);
 
@@ -529,7 +531,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
 
       {previewOnly ? (
         <FullscreenPreview
-          html={html}
+          html={previewHtml}
           refreshKey={refreshKey}
           devicePreview={devicePreview}
           previewRoute={previewRoute}
@@ -570,7 +572,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
                     : "mx-auto w-[390px]",
               )}
             >
-              <iframe ref={iframeRef} key={`${refreshKey}-${previewRoute}`} title="Sandpack Preview" className="h-full w-full border-0 bg-white" srcDoc={html} onLoad={attachPreviewHandlers} />
+              <iframe ref={iframeRef} key={`${refreshKey}-${previewRoute}`} title="Sandpack Preview" className="h-full w-full border-0 bg-white" srcDoc={previewHtml} onLoad={attachPreviewHandlers} />
             </div>
           </div>
       {editMode && selectedElement ? (

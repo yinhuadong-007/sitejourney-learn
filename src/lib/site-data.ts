@@ -1,4 +1,5 @@
 import { prisma } from "./db";
+import { renderPreviewDocument } from "./site-preview";
 
 export async function getPrimarySite(userId?: string) {
   return prisma.site.findFirst({
@@ -15,6 +16,5 @@ export async function getPrimarySite(userId?: string) {
 }
 
 export function renderPreview(files: { path: string; content: string }[]) {
-  const index = files.find((file) => file.path === "index.html");
-  return index?.content ?? "<main><h1>No preview available</h1></main>";
+  return renderPreviewDocument(files);
 }

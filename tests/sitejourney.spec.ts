@@ -93,6 +93,23 @@ test("site creation stores a json-render Next spec and preview files", async ({ 
   expect(parsed.spec.routes["/services"].metadata.title).toBe("Services");
 });
 
+test("site preview inlines local css and script files", async ({ page }) => {
+  await login(page);
+  const site = await createSite(page, "Inline Asset Site");
+  const missingPreviewAssets: string[] = [];
+
+  page.on("response", (response) => {
+    const url = response.url();
+    if (response.status() === 404 && /\/site\/(?:styles\.css|script\.js)$/.test(url)) {
+      missingPreviewAssets.push(url);
+    }
+  });
+
+  await page.goto(`/site/${site.id}`);
+  await expect(page.frameLocator("iframe").getByRole("heading", { name: "Inline Asset Site" })).toBeVisible();
+  expect(missingPreviewAssets).toEqual([]);
+});
+
 test("editor tools, gating, and preview work", async ({ page }) => {
   await login(page);
   const site = await createSite(page, "Editor Test Site");
