@@ -36,7 +36,7 @@ import { Button } from "./ui/button";
 import { Modal } from "./ui/modal";
 
 const Monaco = dynamic(() => import("@monaco-editor/react"), { ssr: false });
-const hiddenSourceFiles = new Set(["sitejourney.spec.json"]);
+const hiddenSourceFiles = new Set<string>();
 
 type SitePayload = {
   id: string;

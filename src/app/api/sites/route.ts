@@ -43,7 +43,17 @@ export async function POST(request: Request) {
     styleChoice: asString(body.styleChoice, "clean-modern"),
     logoChoice: asString(body.logoChoice, "ai-generated"),
   };
-  const template = buildFirstSiteTemplate(templateInput);
+  console.info("[sitejourney:sites]", "create-request", {
+    titleLength: templateInput.title.length,
+    descriptionLength: templateInput.description.length,
+    websiteType: templateInput.websiteType,
+    colorChoice: templateInput.colorChoice,
+    styleChoice: templateInput.styleChoice,
+    logoChoice: templateInput.logoChoice,
+    aiConfigured: Boolean(process.env.DEEPSEEK_API_KEY),
+  });
+
+  const template = await buildFirstSiteTemplate(templateInput);
   const siteId = randomUUID();
   const prompt = JSON.stringify(templateInput);
   const snapshot = Object.fromEntries(template.files.map((file) => [file.path, file.content]));
@@ -108,6 +118,12 @@ export async function POST(request: Request) {
         : undefined,
     },
     select: { id: true, title: true, description: true },
+  });
+
+  console.info("[sitejourney:sites]", "created", {
+    siteId: site.id,
+    titleLength: site.title.length,
+    fileCount: template.files.length,
   });
 
   return NextResponse.json({ site }, { status: 201 });

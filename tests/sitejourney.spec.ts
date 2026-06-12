@@ -89,6 +89,8 @@ test("site creation stores a json-render Next spec and preview files", async ({ 
   const parsed = JSON.parse(specFile?.content ?? "{}");
   expect(parsed.format).toBe("sitejourney-json-render-next");
   expect(parsed.generator).toBe("vercel-labs/json-render");
+  expect(parsed.generation.provider).toBe("fallback");
+  expect(parsed.generation.reason).toBe("missing-ai-api-key");
   expect(parsed.spec.routes["/"].layout).toBe("main");
   expect(parsed.spec.routes["/services"].metadata.title).toBe("Services");
 });
@@ -245,6 +247,7 @@ test("code editor save survives reload", async ({ page }) => {
   await page.getByRole("button", { name: "Tools", exact: true }).click();
   await page.getByRole("button", { name: "Code" }).click();
   await expect(page.getByText("index.html")).toBeVisible();
+  await expect(page.getByText("sitejourney.spec.json")).toBeVisible();
   await expect(page.locator(".monaco-editor")).toBeVisible();
 
   await page.getByText("Save file").click();

@@ -14,7 +14,17 @@ pnpm dev
 bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3015](http://localhost:3015) with your browser to see the result.
+
+## Environment
+
+Site creation can call DeepSeek's OpenAI-compatible API to generate `sitejourney.spec.json`:
+
+```bash
+DEEPSEEK_API_KEY=your_deepseek_key
+```
+
+If `DEEPSEEK_API_KEY` is missing or DeepSeek returns an invalid spec, SiteJourney keeps creating sites with the local deterministic fallback builder.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
