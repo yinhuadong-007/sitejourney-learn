@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { readJsonBody } from "@/lib/request";
+import { readSiteJourneySpecFile, renderSpecToFiles } from "@/lib/website-builder/json-render-site";
 
 function assistantReply(message: string) {
   if (/translate|翻译|中文|ZH/i.test(message)) {
@@ -25,31 +26,55 @@ export async function POST(request: Request) {
   if (!site || site.userId !== user.id) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const reply = assistantReply(message);
-  const index = site.files.find((file) => file.path === "index.html");
-  const updatedHtml = index?.content.replace("</body>", `\n<!-- Simulated edit: ${message.replaceAll("--", "")} -->\n</body>`) ?? "";
+  const specFile = readSiteJourneySpecFile(site.files);
+  const safeMessage = message.replaceAll("--", "").trim();
 
-  const [userMessage, assistantMessage, updatedFile, history, updatedSite] = await prisma.$transaction([
+  const [userMessage, assistantMessage, history, updatedSite] = await prisma.$transaction([
     prisma.editorMessage.create({ data: { siteId, role: "user", content: message } }),
     prisma.editorMessage.create({ data: { siteId, role: "assistant", content: reply } }),
-    prisma.siteFile.update({ where: { siteId_path: { siteId, path: "index.html" } }, data: { content: updatedHtml } }),
-    prisma.siteHistory.create({
-      data: {
-        siteId,
-        version: site.history.length + 1,
-        note: message,
-        snapshot: JSON.stringify({ "index.html": updatedHtml }),
-      },
-    }),
+    prisma.siteHistory.create({ data: { siteId, version: site.history.length + 1, note: message, snapshot: "{}" } }),
     prisma.site.update({ where: { id: siteId }, data: { creditsUsed: { increment: 5 } } }),
   ]);
+
+  let snapshot: Record<string, string>;
+
+  if (specFile) {
+    const nextSpec = {
+      ...specFile,
+      input: {
+        ...specFile.input,
+        description: `${specFile.input.description} ${safeMessage}`.trim(),
+      },
+    };
+    const generatedFiles = renderSpecToFiles(nextSpec);
+    await prisma.$transaction(
+      generatedFiles.map((file) =>
+        prisma.siteFile.upsert({
+          where: { siteId_path: { siteId, path: file.path } },
+          create: { siteId, path: file.path, content: file.content },
+          update: { content: file.content },
+        }),
+      ),
+    );
+    snapshot = Object.fromEntries(generatedFiles.map((file) => [file.path, file.content]));
+  } else {
+    const index = site.files.find((file) => file.path === "index.html");
+    const updatedHtml = index?.content.replace("</body>", `\n<!-- Simulated edit: ${safeMessage} -->\n</body>`) ?? "";
+    await prisma.siteFile.update({ where: { siteId_path: { siteId, path: "index.html" } }, data: { content: updatedHtml } });
+    snapshot = { "index.html": updatedHtml };
+  }
+
+  const updatedHistory = await prisma.siteHistory.update({
+    where: { id: history.id },
+    data: { snapshot: JSON.stringify(snapshot) },
+  });
 
   const files = await prisma.siteFile.findMany({ where: { siteId }, orderBy: { path: "asc" } });
   return NextResponse.json({
     userMessage: { ...userMessage, createdAt: userMessage.createdAt.toISOString() },
     assistantMessage: { ...assistantMessage, createdAt: assistantMessage.createdAt.toISOString() },
-    history: { ...history, createdAt: history.createdAt.toISOString() },
+    history: { ...updatedHistory, createdAt: updatedHistory.createdAt.toISOString() },
     files: files.map((file) => ({ ...file, updatedAt: file.updatedAt.toISOString() })),
-    updatedFile,
     creditsUsed: updatedSite.creditsUsed,
   });
 }

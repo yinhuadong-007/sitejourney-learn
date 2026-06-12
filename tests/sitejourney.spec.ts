@@ -70,6 +70,29 @@ test("website creation flow creates a site, opens it, and lists it", async ({ pa
   await expect(page.getByText(siteTitle)).toBeVisible();
 });
 
+test("site creation stores a json-render Next spec and preview files", async ({ page }) => {
+  await login(page);
+  const site = await createSite(page, "Spec Backed Site");
+  const response = await page.request.get(`/api/sites/${site.id}`);
+  expect(response.ok()).toBeTruthy();
+
+  const data = await response.json();
+  const files = data.site.files as { path: string; content: string }[];
+  const specFile = files.find((file) => file.path === "sitejourney.spec.json");
+  const htmlFile = files.find((file) => file.path === "index.html");
+
+  expect(specFile).toBeTruthy();
+  expect(htmlFile?.content).toContain('href="/services"');
+  expect(htmlFile?.content).toContain('href="/process"');
+  expect(htmlFile?.content).toContain('href="/contact"');
+
+  const parsed = JSON.parse(specFile?.content ?? "{}");
+  expect(parsed.format).toBe("sitejourney-json-render-next");
+  expect(parsed.generator).toBe("vercel-labs/json-render");
+  expect(parsed.spec.routes["/"].layout).toBe("main");
+  expect(parsed.spec.routes["/services"].metadata.title).toBe("Services");
+});
+
 test("editor tools, gating, and preview work", async ({ page }) => {
   await login(page);
   const site = await createSite(page, "Editor Test Site");

@@ -35,6 +35,7 @@ import { Button } from "./ui/button";
 import { Modal } from "./ui/modal";
 
 const Monaco = dynamic(() => import("@monaco-editor/react"), { ssr: false });
+const hiddenSourceFiles = new Set(["sitejourney.spec.json"]);
 
 type SitePayload = {
   id: string;
@@ -317,7 +318,8 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
       return;
     }
     if (name === "code") {
-      const file = currentSite.files.find((item) => item.path === activeFile) ?? currentSite.files[0];
+      const editableFiles = currentSite.files.filter((item) => !hiddenSourceFiles.has(item.path));
+      const file = editableFiles.find((item) => item.path === activeFile) ?? editableFiles[0] ?? currentSite.files[0];
       if (file) {
         setActiveFile(file.path);
         setFileDraft(file.content);
@@ -446,14 +448,8 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
     ["Integrations", Globe2, "integrations"],
   ] as const;
 
-  const inspectorCardWidth = 320;
   const inspectorCardHeight = 188;
-  const inspectorCardLeft = selectedElement
-    ? Math.min(
-        Math.max(selectedElement.rect.left + selectedElement.rect.width / 2 - inspectorCardWidth / 2, 16),
-        Math.max(16, selectedElement.rect.left + selectedElement.rect.width - inspectorCardWidth - 12),
-      )
-    : 0;
+  const inspectorCardLeft = selectedElement ? Math.max(16, selectedElement.rect.left) : 0;
   const inspectorCardTop = selectedElement
     ? selectedElement.rect.top > inspectorCardHeight + 40
       ? Math.max(16, selectedElement.rect.top - inspectorCardHeight - 12)
@@ -650,7 +646,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
       </Modal>
 
       <MediaModal open={modal === "media"} close={() => setModal(null)} assets={currentSite.mediaAssets} uploadMedia={uploadMedia} />
-      <CodeModal open={modal === "code"} close={() => setModal(null)} files={currentSite.files} activeFile={activeFile} setActiveFile={(path) => { setActiveFile(path); setFileDraft(currentSite.files.find((file) => file.path === path)?.content ?? ""); }} fileDraft={fileDraft} setFileDraft={setFileDraft} saveFile={saveFile} />
+      <CodeModal open={modal === "code"} close={() => setModal(null)} files={currentSite.files.filter((file) => !hiddenSourceFiles.has(file.path))} activeFile={activeFile} setActiveFile={(path) => { setActiveFile(path); setFileDraft(currentSite.files.find((file) => file.path === path)?.content ?? ""); }} fileDraft={fileDraft} setFileDraft={setFileDraft} saveFile={saveFile} />
       <SiteSettingsModal open={modal === "settings"} close={() => setModal(null)} draft={settingsDraft} setDraft={setSettingsDraft} save={saveSiteSettings} />
       <DatabaseModal open={modal === "database"} close={() => setModal(null)} tables={currentSite.tables} />
       <SeoModal open={modal === "seo"} close={() => setModal(null)} boosted={seoBoosted} setBoosted={setSeoBoosted} />
