@@ -7,9 +7,23 @@ export async function GET(_: Request, { params }: { params: Promise<{ siteId: st
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { siteId } = await params;
-  const site = await prisma.site.findUnique({ where: { id: siteId }, include: { files: true } });
+  const site = await prisma.site.findUnique({
+    where: { id: siteId },
+    include: {
+      files: true,
+      mediaAssets: { orderBy: { createdAt: "desc" } },
+    },
+  });
   if (!site || site.userId !== user.id) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json({ site });
+  return NextResponse.json({
+    site: {
+      ...site,
+      createdAt: site.createdAt.toISOString(),
+      updatedAt: site.updatedAt.toISOString(),
+      files: site.files.map((file) => ({ ...file, updatedAt: file.updatedAt.toISOString() })),
+      mediaAssets: site.mediaAssets.map((asset) => ({ ...asset, createdAt: asset.createdAt.toISOString() })),
+    },
+  });
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ siteId: string }> }) {

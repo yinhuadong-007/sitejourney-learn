@@ -1,5 +1,5 @@
 import type { NextAppSpec } from "@json-render/next";
-import { generateAiSiteSpec, DEFAULT_AI_SPEC_MODEL } from "./ai-spec-generator";
+import { generateAiSiteSpec, DEFAULT_AI_SPEC_MODEL, type AiGenerationProgressEvent } from "./ai-spec-generator";
 
 export const SITE_SPEC_FILE = "sitejourney.spec.json";
 
@@ -10,6 +10,16 @@ export type SiteTemplateInput = {
   colorChoice: string;
   styleChoice: string;
   logoChoice: string;
+  customColors?: string;
+  logoAssetUrl?: string;
+  photoAssetUrls?: string[];
+  photoChoice?: string;
+  contactChoice?: string;
+  contactInfo?: {
+    phone?: string;
+    email?: string;
+    address?: string;
+  };
 };
 
 export type GeneratedSiteFile = {
@@ -29,6 +39,10 @@ export type SiteJourneySpecFile = {
   };
   input: SiteTemplateInput;
   spec: NextAppSpec;
+};
+
+export type SiteTemplateGenerationOptions = {
+  onProgress?: (event: AiGenerationProgressEvent) => void;
 };
 
 function escapeHtml(value: string) {
@@ -530,27 +544,22 @@ export async function buildJsonRenderSiteTemplate(input: SiteTemplateInput) {
   };
 }
 
-export async function buildJsonRenderSiteTemplateWithAi(input: SiteTemplateInput) {
-  const fallbackSpecFile = buildSiteJourneySpec(input);
-  const aiSpec = await generateAiSiteSpec(fallbackSpecFile.input, fallbackSpecFile.spec);
-  const specFile: SiteJourneySpecFile = aiSpec
-    ? {
-        ...fallbackSpecFile,
-        generation: {
-          provider: "ai",
-          model: DEFAULT_AI_SPEC_MODEL,
-          generatedAt: new Date().toISOString(),
-        },
-        spec: aiSpec,
-      }
-    : {
-        ...fallbackSpecFile,
-        generation: {
-          provider: "fallback",
-          generatedAt: fallbackSpecFile.generation?.generatedAt ?? new Date().toISOString(),
-          reason: process.env.DEEPSEEK_API_KEY ? "ai-generation-unavailable" : "missing-ai-api-key",
-        },
-      };
+export async function buildJsonRenderSiteTemplateWithAi(input: SiteTemplateInput, options: SiteTemplateGenerationOptions = {}) {
+  const baseSpecFile = buildSiteJourneySpec(input);
+  const aiSpec = await generateAiSiteSpec(baseSpecFile.input, baseSpecFile.spec, options.onProgress);
+  if (!aiSpec) {
+    throw new Error("Creation failed. Please try again.");
+  }
+
+  const specFile: SiteJourneySpecFile = {
+    ...baseSpecFile,
+    generation: {
+      provider: "ai",
+      model: DEFAULT_AI_SPEC_MODEL,
+      generatedAt: new Date().toISOString(),
+    },
+    spec: aiSpec,
+  };
 
   console.info("[sitejourney:ai-spec]", "selected", {
     provider: specFile.generation?.provider,

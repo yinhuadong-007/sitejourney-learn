@@ -112,7 +112,8 @@ model MediaAsset {
   name      String
   mime      String
   size      Int
-  dataUrl   String
+  url       String?
+  dataUrl   String?
   createdAt DateTime @default(now())
 }
 

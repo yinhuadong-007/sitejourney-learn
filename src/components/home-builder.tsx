@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Upload, Sparkles, X } from "lucide-react";
 import { Button } from "./ui/button";
@@ -30,6 +31,15 @@ const logoChoices = [
   { label: "Upload my own", value: "upload" },
 ] as const;
 
+type UploadedAsset = {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  url: string;
+  createdAt?: string;
+};
+
 export function HomeBuilder() {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -43,19 +53,57 @@ export function HomeBuilder() {
   const [styleChoice, setStyleChoice] = useState("clean-modern");
   const [customColors, setCustomColors] = useState("");
   const [logoChoice, setLogoChoice] = useState("ai-generated");
-  const [logoAsset, setLogoAsset] = useState<{ name: string; mime: string; size: number; dataUrl: string } | null>(null);
+  const [logoAsset, setLogoAsset] = useState<UploadedAsset | null>(null);
   const [photoChoice, setPhotoChoice] = useState<"skip" | "upload">("skip");
-  const [photoAssets, setPhotoAssets] = useState<Array<{ id: string; name: string; mime: string; size: number; dataUrl: string }>>([]);
+  const [photoAssets, setPhotoAssets] = useState<UploadedAsset[]>([]);
   const [contactChoice, setContactChoice] = useState<"skip" | "add">("skip");
   const [contactInfo, setContactInfo] = useState({ phone: "", email: "", address: "" });
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
+  const [creatingSite, setCreatingSite] = useState(false);
+  const [loadingMode, setLoadingMode] = useState<"create" | "preview">("create");
+  const [creationProgress, setCreationProgress] = useState(0);
+  const [creationMessage, setCreationMessage] = useState("Preparing your website...");
   const [error, setError] = useState("");
+  const creationTimerRef = useRef<number | null>(null);
 
   const canStart = name.trim().length > 0 && description.trim().length > 0;
   const canContinueCustomColors = customColors.trim().length > 0;
-  const canContinueLogoStep = logoChoice !== "upload" || Boolean(logoAsset);
+  const canContinueLogoStep = logoChoice !== "upload" || Boolean(logoAsset && !uploadingLogo);
   const hasContactInfo = contactInfo.phone.trim().length > 0 || contactInfo.email.trim().length > 0 || contactInfo.address.trim().length > 0;
   const canSubmitContactInfo = contactChoice !== "add" || hasContactInfo;
+  const isUploadingAssets = uploadingLogo || uploadingPhotos;
+
+  useEffect(() => {
+    if (!creatingSite) return undefined;
+
+    creationTimerRef.current = window.setInterval(() => {
+      setCreationProgress((current) => {
+        if (current >= 95) return 95;
+        const step = current < 20 ? 1.2 : current < 60 ? 0.7 : current < 85 ? 0.35 : 0.1;
+        return Math.min(95, Number((current + step).toFixed(1)));
+      });
+    }, 180);
+
+    return () => {
+      if (creationTimerRef.current !== null) {
+        window.clearInterval(creationTimerRef.current);
+        creationTimerRef.current = null;
+      }
+    };
+  }, [creatingSite]);
+
+  useEffect(() => {
+    if (!creatingSite) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [creatingSite]);
 
   function startFlow() {
     if (!canStart) return;
@@ -77,39 +125,55 @@ export function HomeBuilder() {
     setPhotoAssets((current) => current.filter((asset) => asset.id !== id));
   }
 
-  async function readLogo(file: File) {
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result ?? ""));
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(file);
+  async function uploadAsset(file: File): Promise<UploadedAsset> {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await fetch("/api/media", {
+      method: "POST",
+      body: formData,
     });
-    setLogoAsset({ name: file.name, mime: file.type || "application/octet-stream", size: file.size, dataUrl });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error ?? "Unable to upload image.");
+    }
+    return data.asset as UploadedAsset;
+  }
+
+  async function readLogo(file: File) {
+    setUploadingLogo(true);
+    setError("");
+    try {
+      const asset = await uploadAsset(file);
+      setLogoAsset({
+        ...asset,
+        id: globalThis.crypto?.randomUUID?.() ?? `${asset.name}-${Date.now()}-${Math.random()}`,
+      });
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : "Unable to upload image.");
+    } finally {
+      setUploadingLogo(false);
+    }
   }
 
   async function readPhotos(files: FileList | File[]) {
     const nextFiles = Array.from(files).slice(0, Math.max(0, 10 - photoAssets.length));
-    const nextAssets = await Promise.all(
-      nextFiles.map(
-        (file) =>
-          new Promise<{ id: string; name: string; mime: string; size: number; dataUrl: string }>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () =>
-              resolve({
-                id: globalThis.crypto?.randomUUID?.() ?? `${file.name}-${Date.now()}-${Math.random()}`,
-                name: file.name,
-                mime: file.type || "application/octet-stream",
-                size: file.size,
-                dataUrl: String(reader.result ?? ""),
-              });
-            reader.onerror = () => reject(reader.error);
-            reader.readAsDataURL(file);
-          }),
-      ),
-    );
-    if (nextAssets.length > 0) {
-      setPhotoChoice("upload");
+    if (nextFiles.length === 0) return;
+    setPhotoChoice("upload");
+    setUploadingPhotos(true);
+    setError("");
+    try {
+      const nextAssets = await Promise.all(
+        nextFiles.map(async (file) => ({
+          ...(await uploadAsset(file)),
+          id: globalThis.crypto?.randomUUID?.() ?? `${file.name}-${Date.now()}-${Math.random()}`,
+        })),
+      );
       setPhotoAssets((current) => [...current, ...nextAssets]);
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : "Unable to upload images.");
+    } finally {
+      setUploadingPhotos(false);
     }
   }
 
@@ -117,34 +181,152 @@ export function HomeBuilder() {
     if (submitting) return;
     setSubmitting(true);
     setError("");
-    const response = await fetch("/api/sites", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: name,
-        description,
-        websiteType,
-        colorChoice,
-        customColors: colorChoice === "custom" ? customColors : undefined,
-        styleChoice,
-        logoChoice,
-        logoAsset: logoChoice === "upload" ? logoAsset : undefined,
-        photoChoice,
-        photoAssets,
-        contactChoice,
-        contactInfo: contactChoice === "add" ? contactInfo : undefined,
-      }),
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      setError(data.error ?? "Unable to create site.");
+    setLoadingMode("create");
+    setCreatingSite(true);
+    setCreationProgress(0);
+    setCreationMessage("Preparing your website...");
+
+    try {
+      const response = await fetch("/api/sites", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-sitejourney-stream": "1",
+        },
+        body: JSON.stringify({
+          title: name,
+          description,
+          websiteType,
+          colorChoice,
+          customColors: colorChoice === "custom" ? customColors : undefined,
+          styleChoice,
+          logoChoice,
+          logoAsset: logoChoice === "upload" ? logoAsset : undefined,
+          photoChoice,
+          photoAssets,
+          contactChoice,
+          contactInfo: contactChoice === "add" ? contactInfo : undefined,
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error ?? "Creation failed. Please try again.");
+      }
+
+      const contentType = response.headers.get("content-type") ?? "";
+      if (contentType.includes("application/x-ndjson")) {
+        const reader = response.body?.getReader();
+        if (!reader) throw new Error("Creation failed. Please try again.");
+
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let siteId = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed) continue;
+
+            const event = JSON.parse(trimmed) as
+              | { type: "status"; progress?: number; message?: string }
+              | { type: "done"; site?: { id: string } }
+              | { type: "error"; message?: string };
+
+            if (event.type === "status") {
+              if (typeof event.progress === "number") {
+                setCreationProgress((current) => Math.max(current, Math.min(95, event.progress ?? current)));
+              }
+              if (event.message) setCreationMessage(event.message);
+              continue;
+            }
+
+            if (event.type === "error") {
+              throw new Error(event.message ?? "Creation failed. Please try again.");
+            }
+
+            if (event.type === "done" && event.site?.id) {
+              siteId = event.site.id;
+              setCreationProgress(100);
+              setCreationMessage("Opening your website...");
+            }
+          }
+        }
+
+        if (buffer.trim()) {
+          const event = JSON.parse(buffer.trim()) as
+            | { type: "status"; progress?: number; message?: string }
+            | { type: "done"; site?: { id: string } }
+            | { type: "error"; message?: string };
+          if (event.type === "status") {
+            if (typeof event.progress === "number") {
+              setCreationProgress((current) => Math.max(current, Math.min(95, event.progress ?? current)));
+            }
+            if (event.message) setCreationMessage(event.message);
+          } else if (event.type === "error") {
+            throw new Error(event.message ?? "Creation failed. Please try again.");
+          } else if (event.type === "done" && event.site?.id) {
+            siteId = event.site.id;
+            setCreationProgress(100);
+            setCreationMessage("Opening your website...");
+          }
+        }
+
+        if (!siteId) throw new Error("Creation failed. Please try again.");
+        await new Promise((resolve) => window.setTimeout(resolve, 250));
+        router.push(`/site/${siteId}`);
+        return;
+      }
+
+      const data = (await response.json()) as { site?: { id?: string }; error?: string };
+      if (!data.site?.id) throw new Error(data.error ?? "Creation failed. Please try again.");
+      setCreationProgress(100);
+      setCreationMessage("Opening your website...");
+      await new Promise((resolve) => window.setTimeout(resolve, 250));
+      router.push(`/site/${data.site.id}`);
+    } catch (createError) {
+      setError(createError instanceof Error ? createError.message : "Creation failed. Please try again.");
       setSubmitting(false);
-      return;
+      setCreatingSite(false);
+      setCreationProgress(0);
+      setCreationMessage("Preparing your website...");
     }
-    router.push(`/site/${data.site.id}`);
+  }
+
+  function previewLoadingScreen() {
+    setError("");
+    setLoadingMode("preview");
+    setSubmitting(false);
+    setCreatingSite(true);
+    setCreationProgress(0);
+    setCreationMessage("Preparing your website...");
+  }
+
+  function exitLoadingPreview() {
+    setCreatingSite(false);
+    setLoadingMode("create");
+    setCreationProgress(0);
+    setCreationMessage("Preparing your website...");
   }
 
   const cardClasses = "relative w-full rounded-[14px] border-2 bg-background/70 backdrop-blur-xl p-5 min-h-[280px] flex flex-col";
+
+  if (creatingSite) {
+    return createPortal(
+      <CreationLoadingScreen
+        progress={creationProgress}
+        message={creationMessage}
+        mode={loadingMode}
+        onExitPreview={loadingMode === "preview" ? exitLoadingPreview : undefined}
+      />,
+      document.body,
+    );
+  }
 
   return (
     <div className="w-full flex justify-center relative">
@@ -264,7 +446,7 @@ export function HomeBuilder() {
                         {logoAsset ? (
                           <div className="flex items-center gap-2 rounded-lg bg-muted/30 px-2 py-1.5">
                             <div className="h-4 w-4 overflow-hidden rounded-sm border border-border/50 bg-white">
-                              <img src={logoAsset.dataUrl} alt="" className="h-full w-full object-cover" />
+                              <img src={logoAsset.url} alt="" className="h-full w-full object-cover" />
                             </div>
                             <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground/70">{logoAsset.name}</p>
                             <button
@@ -316,7 +498,7 @@ export function HomeBuilder() {
                         {photoAssets.map((asset) => (
                           <div key={asset.id} className="flex items-center gap-2 rounded-lg bg-muted/20 px-2 py-1.5">
                             <div className="h-4 w-4 overflow-hidden rounded-sm border border-border/50 bg-white">
-                              <img src={asset.dataUrl} alt="" className="h-full w-full object-cover" />
+                              <img src={asset.url} alt="" className="h-full w-full object-cover" />
                             </div>
                             <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground/70">{asset.name}</p>
                             <button
@@ -329,7 +511,7 @@ export function HomeBuilder() {
                             </button>
                           </div>
                         ))}
-                        {photoAssets.length > 0 ? <p className="text-xs text-muted-foreground/60">{photoAssets.length}/10 photos</p> : null}
+                        {photoAssets.length > 0 ? <p className="text-xs text-muted-foreground/60">{photoAssets.length}/10 photos</p> : uploadingPhotos ? <p className="text-xs text-muted-foreground/60">Uploading photos...</p> : null}
                       </div>
                     ) : null}
                   </div>
@@ -429,7 +611,7 @@ export function HomeBuilder() {
                   <Button
                     type="button"
                     variant="primary"
-                    disabled={!canContinueLogoStep}
+                    disabled={!canContinueLogoStep || uploadingLogo}
                     className="bg-sky-500 text-white hover:bg-sky-400 hover:opacity-90"
                     onClick={() => setStep(5)}
                   >
@@ -440,7 +622,7 @@ export function HomeBuilder() {
                   <Button
                     type="button"
                     variant="primary"
-                    disabled={submitting}
+                    disabled={submitting || isUploadingAssets}
                     className="bg-sky-500 text-white hover:bg-sky-400 hover:opacity-90"
                     onClick={() => setStep(6)}
                   >
@@ -451,7 +633,7 @@ export function HomeBuilder() {
                   <Button
                     type="button"
                     variant="primary"
-                    disabled={submitting || !canSubmitContactInfo}
+                    disabled={submitting || isUploadingAssets || !canSubmitContactInfo}
                     className="bg-sky-500 text-white hover:bg-sky-400 hover:opacity-90"
                     onClick={createSite}
                   >
@@ -487,6 +669,7 @@ export function HomeBuilder() {
                 <div>
                   <input
                     className="w-full rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary/50 focus:outline-none transition-colors"
+                    aria-label="Business name"
                     placeholder="Business name"
                     maxLength={100}
                     value={name}
@@ -496,6 +679,7 @@ export function HomeBuilder() {
                 <div className="flex-1 flex flex-col min-h-0">
                   <textarea
                     className="min-h-[100px] flex-1 resize-none rounded-lg border border-border bg-white px-3 py-2 text-sm focus:border-primary/50 focus:outline-none transition-colors"
+                    aria-label="Describe your business"
                     placeholder="Describe your business..."
                     maxLength={2000}
                     value={description}
@@ -505,7 +689,15 @@ export function HomeBuilder() {
               </div>
             </div>
 
-            <div className="mt-5 flex-shrink-0 border-t border-border/40 pt-3 flex items-center justify-end">
+            <div className="mt-5 flex-shrink-0 border-t border-border/40 pt-3 flex items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
+                onClick={previewLoadingScreen}
+              >
+                Preview loading
+              </Button>
               <Button
                 type="submit"
                 variant={canStart ? "primary" : "ghost"}
@@ -536,6 +728,107 @@ function FlowHeader() {
         <Sparkles className="h-4 w-4 text-blue-700" />
         SiteJourney AI
       </span>
+    </div>
+  );
+}
+
+function CreationLoadingScreen({
+  progress,
+  message,
+  mode,
+  onExitPreview,
+}: {
+  progress: number;
+  message: string;
+  mode: "create" | "preview";
+  onExitPreview?: () => void;
+}) {
+  const progressText = `${Math.round(progress)}%`;
+  const barWidth = `${Math.max(4, Math.min(100, progress))}%`;
+
+  return (
+    <div className="fixed inset-0 z-[9999] overflow-hidden bg-[#fbfbf9] text-slate-900">
+      <div
+        className="absolute inset-0 opacity-[0.95]"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 8% 14%, rgba(255,255,255,0.98) 0, rgba(255,255,255,0.98) 15%, transparent 16%), radial-gradient(circle at 92% 8%, rgba(255,255,255,0.96) 0, rgba(255,255,255,0.96) 12%, transparent 13%), linear-gradient(180deg, #ffffff 0%, #f8f8f6 100%)",
+        }}
+      />
+      <div
+        className="absolute inset-0 opacity-45"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient( 32deg, rgba(23,37,84,0.06) 0px, rgba(23,37,84,0.06) 1px, transparent 1px, transparent 132px)",
+          transform: "skewY(-14deg) scale(1.08)",
+          transformOrigin: "center",
+        }}
+      />
+      <div
+        className="absolute left-[-8%] top-[12%] h-80 w-80 rounded-full bg-slate-200/40 blur-3xl"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute right-[-6%] top-[22%] h-96 w-96 rounded-full bg-slate-100/80 blur-3xl"
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col items-center justify-center px-6 py-12 text-center">
+        <div className="mb-8 rounded-full border border-white/80 bg-white/85 px-6 py-3 text-[15px] font-medium text-slate-600 shadow-[0_10px_30px_rgba(15,23,42,0.06)] backdrop-blur">
+          {mode === "preview" ? "Loading Preview" : "Building Your Website.."}
+        </div>
+
+        <div className="relative w-full max-w-[520px]">
+          <div className="mx-auto w-full max-w-[370px] rounded-2xl bg-[#10192f] text-left shadow-[0_24px_80px_rgba(15,23,42,0.24)] ring-1 ring-black/5">
+            <div className="flex items-center gap-2 rounded-t-2xl bg-[#252f48] px-4 py-3">
+              <span className="h-3 w-3 rounded-full bg-[#ff5f56]" />
+              <span className="h-3 w-3 rounded-full bg-[#ffbd2e]" />
+              <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
+              <span className="ml-3 text-[13px] text-slate-300">/components/cta.tsx</span>
+            </div>
+            <div className="space-y-3 px-5 py-6">
+              <div className="h-3 w-44 rounded-full bg-blue-500/80" />
+              <div className="h-3 w-60 rounded-full bg-blue-400/80" />
+              <div className="h-3 w-36 rounded-full bg-slate-500/80" />
+              <div className="h-3 w-52 rounded-full bg-blue-500/80" />
+              <div className="h-3 w-32 rounded-full bg-slate-500/80" />
+              <div className="h-3 w-40 rounded-full bg-blue-500/80" />
+              <div className="h-3 w-56 rounded-full bg-blue-400/80" />
+            </div>
+          </div>
+
+          <div className="mt-8 flex items-center justify-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+          </div>
+
+          <div className="mt-5 text-[19px] font-medium text-slate-700">{message}</div>
+
+        <div className="mt-7 w-full max-w-[440px]">
+          <div className="mb-2 flex items-center justify-between text-sm text-slate-500">
+            <span>Progress</span>
+            <span>{progressText}</span>
+          </div>
+            <div className="h-2 overflow-hidden rounded-full bg-slate-200/90">
+              <div
+                className="h-full rounded-full bg-[#153d7a] transition-[width] duration-300 ease-out"
+                style={{ width: barWidth }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {mode === "preview" && onExitPreview ? (
+          <button
+            type="button"
+            className="fixed left-4 top-4 z-20 rounded-full border border-slate-200 bg-white/90 px-4 py-2 text-sm font-medium text-slate-700 shadow-sm backdrop-blur hover:bg-white"
+            onClick={onExitPreview}
+          >
+            Exit preview
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

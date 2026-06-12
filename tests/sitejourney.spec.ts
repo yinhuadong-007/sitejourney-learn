@@ -46,24 +46,37 @@ test("website creation flow creates a site, opens it, and lists it", async ({ pa
   await page.goto("/dashboard/websites");
 
   await expect(page.getByRole("heading", { name: "Websites", exact: true })).toBeVisible();
-  await page.getByTestId("create-website-primary").click();
+  await page.getByRole("button", { name: "Create website" }).click();
 
   await page.getByLabel("Business name").fill(siteTitle);
   await page.getByLabel("Describe your business").fill("A focused consulting website for launch operations.");
-  await page.getByRole("button", { name: "Start building" }).click();
+  await page.getByRole("button", { name: "Start building" }).click({ force: true });
 
-  await page.getByRole("button", { name: "Simple Page Most popular" }).click();
-  await page.getByRole("button", { name: "Let SiteJourney AI decide Recommended" }).click();
-  await page.getByRole("button", { name: "Clean & Modern" }).click();
+  await page.getByRole("button", { name: /Simple Page/ }).first().click();
+  await page.getByRole("button", { name: /Clean & Modern/ }).first().click();
+  await page.getByRole("button", { name: /Let SiteJourney AI decide/ }).first().click();
   await page.getByRole("button", { name: "Upload my own" }).click();
   await page.getByLabel("Browse files").setInputFiles({
     name: "cedar-logo.png",
     mimeType: "image/png",
     buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/l4Z84wAAAABJRU5ErkJggg==", "base64"),
   });
-  await page.getByRole("button", { name: "Create site" }).click();
+  await expect(page.getByText("cedar-logo.png")).toBeVisible();
+  const logoSrc = await page.locator('p', { hasText: "cedar-logo.png" }).locator("xpath=preceding-sibling::div[1]//img").getAttribute("src");
+  expect(logoSrc).toMatch(/^\/api\/resources\//);
+  const logoResponse = await page.request.get(new URL(logoSrc ?? "", page.url()).toString());
+  expect(logoResponse.ok()).toBeTruthy();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Finish building" }).click({ force: true });
 
   await expect(page).toHaveURL(/\/site\/[^/]+$/);
+  const createdSiteId = page.url().split("/").pop();
+  const createdSiteResponse = await page.request.get(`/api/sites/${createdSiteId}`);
+  expect(createdSiteResponse.ok()).toBeTruthy();
+  const createdSitePayload = await createdSiteResponse.json();
+  expect(createdSitePayload.site.mediaAssets).toHaveLength(1);
+  expect(createdSitePayload.site.mediaAssets[0].url).toMatch(/^\/api\/resources\//);
   await expect(page.frameLocator("iframe").getByRole("heading", { name: siteTitle })).toBeVisible();
 
   await page.goto("/dashboard/websites");

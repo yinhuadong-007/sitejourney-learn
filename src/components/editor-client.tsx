@@ -49,7 +49,7 @@ type SitePayload = {
   creditsTotal: number;
   files: { id: string; path: string; content: string; updatedAt: string }[];
   editorMessages: { id: string; role: string; content: string; createdAt: string }[];
-  mediaAssets: { id: string; name: string; mime: string; size: number; dataUrl: string; createdAt: string }[];
+  mediaAssets: { id: string; name: string; mime: string; size: number; url?: string | null; dataUrl?: string | null; createdAt: string }[];
   history: { id: string; version: number; note: string; snapshot: string; createdAt: string }[];
   integrations: { id: string; provider: string; value: string; updatedAt: string }[];
   tables: { id: string; name: string; rowsJson: string; createdAt: string }[];
@@ -418,17 +418,15 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
   }
 
   async function uploadMedia(file: File) {
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const response = await fetch("/api/media", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ siteId: currentSite.id, name: file.name, mime: file.type, size: file.size, dataUrl: reader.result }),
-      });
-      const data = await response.json();
-      setCurrentSite((prev) => ({ ...prev, mediaAssets: [data.asset, ...prev.mediaAssets] }));
-    };
-    reader.readAsDataURL(file);
+    const formData = new FormData();
+    formData.append("siteId", currentSite.id);
+    formData.append("file", file);
+    const response = await fetch("/api/media", {
+      method: "POST",
+      body: formData,
+    });
+    const data = await response.json();
+    setCurrentSite((prev) => ({ ...prev, mediaAssets: [data.asset, ...prev.mediaAssets] }));
   }
 
   async function saveIntegration(provider: string) {
@@ -1007,7 +1005,7 @@ function MediaModal({ open, close, assets, uploadMedia }: { open: boolean; close
         <span className="text-sm text-slate-500">{assets.length} / 50 photos</span>
         <input type="file" accept="image/jpeg,image/png,image/gif,image/svg+xml,image/webp" multiple onChange={(event) => [...(event.target.files ?? [])].forEach(uploadMedia)} />
       </div>
-      {assets.length === 0 ? <p className="mt-8 rounded-lg border border-dashed p-8 text-center text-sm text-slate-500">No media yet</p> : <div className="mt-5 grid gap-3 md:grid-cols-3">{assets.map((asset) => <img key={asset.id} src={asset.dataUrl} alt={asset.name} className="aspect-video rounded-md object-cover" />)}</div>}
+      {assets.length === 0 ? <p className="mt-8 rounded-lg border border-dashed p-8 text-center text-sm text-slate-500">No media yet</p> : <div className="mt-5 grid gap-3 md:grid-cols-3">{assets.map((asset) => <img key={asset.id} src={asset.url ?? asset.dataUrl ?? ""} alt={asset.name} className="aspect-video rounded-md object-cover" />)}</div>}
     </Modal>
   );
 }
