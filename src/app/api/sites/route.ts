@@ -68,14 +68,10 @@ async function createSiteFromBody(body: CreateSiteBody, userId: string, onProgre
     title,
     description,
     websiteType: asString(body.websiteType, "simple-page"),
-    colorChoice: asString(body.colorChoice, "ai-decide"),
     customColors: asString(body.customColors, ""),
     styleChoice: asString(body.styleChoice, "clean-modern"),
-    logoChoice: asString(body.logoChoice, "ai-generated"),
     logoAssetUrl: asString(body.logoAsset?.url, ""),
     photoAssetUrls: Array.isArray(body.photoAssets) ? body.photoAssets.map((asset) => asString(asset?.url, "")).filter(Boolean) : [],
-    photoChoice: asString(body.photoChoice, "skip"),
-    contactChoice: asString(body.contactChoice, "skip"),
     contactInfo: {
       phone: asString(body.contactInfo?.phone, ""),
       email: asString(body.contactInfo?.email, ""),
@@ -87,9 +83,8 @@ async function createSiteFromBody(body: CreateSiteBody, userId: string, onProgre
     titleLength: templateInput.title.length,
     descriptionLength: templateInput.description.length,
     websiteType: templateInput.websiteType,
-    colorChoice: templateInput.colorChoice,
     styleChoice: templateInput.styleChoice,
-    logoChoice: templateInput.logoChoice,
+    logoChoice: body.logoChoice,
     aiConfigured: Boolean(process.env.DEEPSEEK_API_KEY),
   });
 
@@ -106,7 +101,7 @@ async function createSiteFromBody(body: CreateSiteBody, userId: string, onProgre
   const snapshot = Object.fromEntries(template.files.map((file) => [file.path, file.content]));
   const logoAsset = body.logoAsset;
   const shouldSaveLogo =
-    templateInput.logoChoice === "upload" &&
+    body.logoChoice === "upload" &&
     logoAsset &&
     typeof logoAsset.name === "string" &&
     typeof logoAsset.mime === "string" &&

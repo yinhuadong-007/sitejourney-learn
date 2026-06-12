@@ -10,14 +10,10 @@ export type SitePromptPayload = {
   title: string;
   description: string;
   websiteType: string;
-  colorChoice: string;
-  customColors: string;
   styleChoice: string;
-  logoChoice: string;
+  customColors: string;
   logoAssetUrl: string;
-  photoChoice: string;
   photoAssetUrls: string[];
-  contactChoice: string;
   contactInfo: {
     phone: string;
     email: string;
@@ -30,14 +26,10 @@ export function normalizeSitePromptPayload(input: SiteTemplateInput): SitePrompt
     title: input.title ?? "",
     description: input.description ?? "",
     websiteType: input.websiteType ?? "",
-    colorChoice: input.colorChoice ?? "",
-    customColors: input.customColors ?? "",
     styleChoice: input.styleChoice ?? "",
-    logoChoice: input.logoChoice ?? "",
+    customColors: input.customColors ?? "",
     logoAssetUrl: input.logoAssetUrl ?? "",
-    photoChoice: input.photoChoice ?? "",
     photoAssetUrls: input.photoAssetUrls ?? [],
-    contactChoice: input.contactChoice ?? "",
     contactInfo: {
       phone: input.contactInfo?.phone ?? "",
       email: input.contactInfo?.email ?? "",

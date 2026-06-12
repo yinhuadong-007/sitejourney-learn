@@ -7,14 +7,10 @@ export type SiteTemplateInput = {
   title: string;
   description: string;
   websiteType: string;
-  colorChoice: string;
   styleChoice: string;
-  logoChoice: string;
   customColors?: string;
   logoAssetUrl?: string;
   photoAssetUrls?: string[];
-  photoChoice?: string;
-  contactChoice?: string;
   contactInfo?: {
     phone?: string;
     email?: string;
@@ -495,11 +491,10 @@ function buildPreviewScript(format: string) {
     `      history.replaceState(null,"",href);`,
     `      return;`,
     `    }`,
-    `    // Prevent navigation to "/" or any absolute path that would`,
-    `    // reload the parent application inside the iframe.`,
+    `    // Forward in-site route clicks to the editor so it can rerender the target page.`,
     `    if(href==="/"||href.charAt(0)==="/"){`,
     `      e.preventDefault();`,
-    `      window.scrollTo({top:0,behavior:"smooth"});`,
+    `      try{parent.postMessage({type:"sitejourney:navigate",route:href},"*");}catch(_){}`,
     `      return;`,
     `    }`,
     `  },true);`,
@@ -510,7 +505,7 @@ function buildPreviewScript(format: string) {
 export async function renderSpecToFiles(specFile: SiteJourneySpecFile): Promise<GeneratedSiteFile[]> {
   const { title, description } = specFile.input;
   const { createJsonRenderStaticStyles, renderNextAppSpecToStaticMarkup } = await import("./render-spec-static");
-  const renderedBody = await renderNextAppSpecToStaticMarkup(specFile.spec, "/");
+  const renderedBody = renderNextAppSpecToStaticMarkup(specFile.spec, "/");
   const html = `<!doctype html>
 <html>
 <head>
