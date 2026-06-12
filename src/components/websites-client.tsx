@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowRight, Plus, Sparkles } from "lucide-react";
 import { Button } from "./ui/button";
-import { WebsiteCreateFlow } from "./website-create-flow";
 
 type WebsiteListItem = {
   id: string;
@@ -16,7 +15,7 @@ type WebsiteListItem = {
 };
 
 export function WebsitesClient({ sites }: { sites: WebsiteListItem[] }) {
-  const [creating, setCreating] = useState(false);
+  const router = useRouter();
 
   return (
     <div className="space-y-6">
@@ -25,7 +24,7 @@ export function WebsitesClient({ sites }: { sites: WebsiteListItem[] }) {
           <h1 className="text-2xl font-semibold">Websites</h1>
           <p className="mt-1 text-sm text-slate-500">Create and manage your generated websites.</p>
         </div>
-        <Button type="button" variant="primary" data-testid="create-website-primary" onClick={() => setCreating(true)}>
+        <Button type="button" variant="primary" data-testid="create-website-primary" onClick={() => router.push("/#home-builder")}>
           <Plus className="h-4 w-4" />
           Create website
         </Button>
@@ -36,7 +35,7 @@ export function WebsitesClient({ sites }: { sites: WebsiteListItem[] }) {
           <Sparkles className="mx-auto h-8 w-8 text-blue-700" />
           <h2 className="mt-4 font-semibold">No websites yet</h2>
           <p className="mt-2 text-sm text-slate-500">Start with the SiteJourney AI creation flow.</p>
-          <Button type="button" className="mt-5" onClick={() => setCreating(true)}>
+          <Button type="button" className="mt-5" onClick={() => router.push("/#home-builder")}>
             <Plus className="h-4 w-4" />
             Create website
           </Button>
@@ -61,7 +60,6 @@ export function WebsitesClient({ sites }: { sites: WebsiteListItem[] }) {
         </div>
       )}
 
-      <WebsiteCreateFlow open={creating} onClose={() => setCreating(false)} />
     </div>
   );
 }

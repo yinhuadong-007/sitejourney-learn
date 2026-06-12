@@ -14,11 +14,13 @@ export default function Home() {
               Your Website <span className="font-serif italic text-slate-950">Journey</span>
             </h1>
             <p className="mt-5 text-lg tracking-[.45em] text-slate-700">Think It · Generate It · Launch It</p>
-            <div className="mt-9 inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/40 px-5 py-3 text-sm font-semibold text-slate-700 backdrop-blur">
+            <div className="mt-9 glass-chip relative overflow-hidden rounded-full border border-white/20 bg-white/10 backdrop-blur-md px-6 py-2.5 text-base font-medium text-foreground/80 shadow-sm inline-flex items-center gap-2">
               <Sparkles className="h-4 w-4" />
               Generated In 60 Seconds
             </div>
-            <HomeBuilder />
+            <div className="mt-14">
+              <HomeBuilder />
+            </div>
           </div>
         </div>
       </section>
