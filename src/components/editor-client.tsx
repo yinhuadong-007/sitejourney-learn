@@ -131,7 +131,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
 
   const creditsRemaining = currentSite.creditsTotal - currentSite.creditsUsed;
   const html = getIndexHtml(currentSite.files);
-  const previewHtml = renderPreviewDocument(currentSite.files);
+  const previewHtml = renderPreviewDocument(currentSite.files, previewRoute);
   const canUsePaidTools = plan !== "free";
   const routeOptions = getPreviewRoutes(html);
 
@@ -144,6 +144,18 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
       setPreviewRoute(routeOptions[0].value);
     }
   }, [previewRoute, routeOptions]);
+
+  useEffect(() => {
+    function handlePreviewMessage(event: MessageEvent) {
+      const data = event.data as { type?: string; route?: unknown } | null;
+      if (!data || data.type !== "sitejourney:navigate") return;
+      if (typeof data.route !== "string" || !data.route.startsWith("/")) return;
+      setPreviewRoute(data.route as PreviewRoute);
+    }
+
+    window.addEventListener("message", handlePreviewMessage);
+    return () => window.removeEventListener("message", handlePreviewMessage);
+  }, []);
 
   function positionSelectedElement(target: HTMLElement) {
     const rect = target.getBoundingClientRect();
@@ -183,11 +195,59 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
     selectedElementRef.current = null;
     hoveredElementRef.current = null;
 
-    if (!editMode) return;
-
     const view = inspectorDoc.defaultView;
     if (!view || !inspectorDoc.head || !inspectorDoc.body) return;
     const inspectorView = view;
+
+    function handleRouteLinkClick(anchor: HTMLAnchorElement, event: MouseEvent) {
+      const href = anchor.getAttribute("href");
+      if (!href) return false;
+
+      if (href.startsWith("#") && href.length > 1) {
+        event.preventDefault();
+        event.stopPropagation();
+        const target = inspectorDoc.getElementById(href.slice(1));
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        try {
+          inspectorDoc.defaultView?.history.replaceState(null, "", href);
+        } catch {
+          // Ignore history update failures in iframe preview.
+        }
+        return true;
+      }
+
+      if (href.startsWith("/")) {
+        event.preventDefault();
+        event.stopPropagation();
+        setPreviewRoute(href as PreviewRoute);
+        return true;
+      }
+
+      return false;
+    }
+
+    const handleRouteClick = (event: MouseEvent) => {
+      const rawTarget = event.target;
+      const target = rawTarget instanceof inspectorView.HTMLElement
+        ? rawTarget
+        : rawTarget instanceof inspectorView.Node && rawTarget.parentElement instanceof inspectorView.HTMLElement
+          ? rawTarget.parentElement
+          : null;
+      if (!target) return;
+      const anchor = target.closest("a[href]");
+      if (anchor instanceof inspectorView.HTMLAnchorElement && handleRouteLinkClick(anchor, event)) {
+        return;
+      }
+    };
+
+    inspectorDoc.addEventListener("click", handleRouteClick, true);
+
+    if (!editMode) {
+      inspectorCleanupRef.current = () => {
+        inspectorDoc.removeEventListener("click", handleRouteClick, true);
+      };
+      return;
+    }
 
     const style = inspectorDoc.createElement("style");
     style.dataset.sitejourney = "inspector";
@@ -281,8 +341,13 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
     };
 
     const handleClick = (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof inspectorView.HTMLElement)) return;
+      const rawTarget = event.target;
+      const target = rawTarget instanceof inspectorView.HTMLElement
+        ? rawTarget
+        : rawTarget instanceof inspectorView.Node && rawTarget.parentElement instanceof inspectorView.HTMLElement
+          ? rawTarget.parentElement
+          : null;
+      if (!target) return;
       const tagName = target.tagName.toLowerCase();
       if (tagName === "html" || tagName === "body") return;
       event.preventDefault();
@@ -298,6 +363,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
     inspectorCleanupRef.current = () => {
       clearHoverHighlight();
       clearSelectedHighlight();
+      inspectorDoc.removeEventListener("click", handleRouteClick, true);
       inspectorDoc.removeEventListener("mousemove", handleMouseMove);
       inspectorDoc.removeEventListener("click", handleClick, true);
       inspectorDoc.documentElement.removeEventListener("mouseleave", handleMouseLeave);

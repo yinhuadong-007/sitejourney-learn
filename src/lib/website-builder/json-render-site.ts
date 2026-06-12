@@ -491,7 +491,6 @@ function buildPreviewScript(format: string) {
     `      history.replaceState(null,"",href);`,
     `      return;`,
     `    }`,
-    `    // Forward in-site route clicks to the editor so it can rerender the target page.`,
     `    if(href==="/"||href.charAt(0)==="/"){`,
     `      e.preventDefault();`,
     `      try{parent.postMessage({type:"sitejourney:navigate",route:href},"*");}catch(_){}`,

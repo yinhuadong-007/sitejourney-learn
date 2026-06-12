@@ -222,7 +222,7 @@ function renderElement(spec: Spec, key: string): string {
   return renderer(asRecord(element.props), renderChildren(), renderChildren);
 }
 
-export async function renderNextAppSpecToStaticMarkup(appSpec: NextAppSpec, routePath = "/") {
+export function renderNextAppSpecToStaticMarkup(appSpec: NextAppSpec, routePath = "/") {
   const route = pickRoute(appSpec, routePath);
   if (!route) return "";
 

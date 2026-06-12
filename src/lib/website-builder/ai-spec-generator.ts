@@ -566,7 +566,7 @@ export async function generateAiSiteSpec(
   };
   return spec;
   const provider = defaultProvider;
-  const openai = getClient(provider);
+  const openai = getClient(provider) as OpenAI;
   onProgress?.({ stage: "starting" });
   log("start", {
     configured: Boolean(openai),
@@ -602,7 +602,7 @@ export async function generateAiSiteSpec(
     log("validation", { provider: provider.id, valid: Boolean(spec) });
     onProgress?.({ stage: "validation", valid: Boolean(spec) });
     return spec;
-  } catch (error) {
+  } catch (error: any) {
     log("error", { provider: provider.id, message: error instanceof Error ? error.message : "Unknown AI generation error" });
     return null;
   }
