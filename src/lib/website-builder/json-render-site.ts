@@ -459,6 +459,40 @@ export function buildSiteJourneySpec(input: SiteTemplateInput): SiteJourneySpecF
   };
 }
 
+function buildPreviewScript(format: string) {
+  return [
+    `window.__SITEJOURNEY_SPEC_FORMAT__=${JSON.stringify(format)};`,
+    // Intercept all anchor clicks inside the preview iframe to prevent
+    // hash-link navigation from navigating the iframe away (which would
+    // reload the entire editor inside the preview).
+    `(function(){`,
+    `  document.addEventListener("click",function(e){`,
+    `    var a=e.target;`,
+    `    while(a&&a.tagName!=="A")a=a.parentElement;`,
+    `    if(!a)return;`,
+    `    var href=a.getAttribute("href");`,
+    `    if(!href)return;`,
+    `    // Handle hash-only links (#section) – scroll inside the document`,
+    `    if(href.charAt(0)==="#"&&href.length>1){`,
+    `      e.preventDefault();`,
+    `      var id=href.slice(1);`,
+    `      var target=document.getElementById(id);`,
+    `      if(target){target.scrollIntoView({behavior:"smooth",block:"start"});}`,
+    `      history.replaceState(null,"",href);`,
+    `      return;`,
+    `    }`,
+    `    // Prevent navigation to "/" or any absolute path that would`,
+    `    // reload the parent application inside the iframe.`,
+    `    if(href==="/"||href.charAt(0)==="/"){`,
+    `      e.preventDefault();`,
+    `      window.scrollTo({top:0,behavior:"smooth"});`,
+    `      return;`,
+    `    }`,
+    `  },true);`,
+    `})();`,
+  ].join("\n");
+}
+
 export async function renderSpecToFiles(specFile: SiteJourneySpecFile): Promise<GeneratedSiteFile[]> {
   const { title, description } = specFile.input;
   const { createJsonRenderStaticStyles, renderNextAppSpecToStaticMarkup } = await import("./render-spec-static");
@@ -482,7 +516,7 @@ export async function renderSpecToFiles(specFile: SiteJourneySpecFile): Promise<
   return [
     { path: "index.html", content: html },
     { path: "styles.css", content: createJsonRenderStaticStyles() },
-    { path: "script.js", content: `window.__SITEJOURNEY_SPEC_FORMAT__=${JSON.stringify(specFile.format)};` },
+    { path: "script.js", content: buildPreviewScript(specFile.format) },
     { path: SITE_SPEC_FILE, content: `${JSON.stringify(specFile, null, 2)}\n` },
   ];
 }
