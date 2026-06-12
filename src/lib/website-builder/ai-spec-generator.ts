@@ -20,8 +20,24 @@ const defaultProvider: AiSpecProvider = {
 export const DEFAULT_AI_SPEC_MODEL = defaultProvider.model;
 
 const logPrefix = "[sitejourney:ai-spec]";
-const requiredRoutes = ["/", "/services", "/process", "/contact"] as const;
-const allowedElementTypes = new Set(["SiteShell", "NavBar", "Slot", "Footer", "Page", "Hero", "FeatureGrid"]);
+const allowedElementTypes = new Set([
+  "SiteShell",
+  "NavBar",
+  "Slot",
+  "Footer",
+  "Page",
+  "PageStack",
+  "Hero",
+  "LogoWall",
+  "FeatureGrid",
+  "BentoGrid",
+  "Steps",
+  "ProductPreview",
+  "Testimonials",
+  "CTA",
+  "ContactForm",
+  "FAQ",
+]);
 
 let client: OpenAI | null = null;
 let clientKey: string | null = null;
@@ -53,9 +69,9 @@ function buildPrompt(input: SiteTemplateInput, fallbackSpec: NextAppSpec) {
     "You generate SiteJourney website-builder specs.",
     "Return JSON only. Do not wrap it in Markdown. Do not add explanations.",
     "The JSON shape must be { \"spec\": NextAppSpec }.",
-    "Use only these element types: SiteShell, NavBar, Slot, Footer, Page, Hero, FeatureGrid.",
-    "Routes must be exactly /, /services, /process, /contact.",
-    "Each route must use layout \"main\" and include a page Spec with Page, Hero, and FeatureGrid elements.",
+    `Use only these element types: ${Array.from(allowedElementTypes).join(", ")}.`,
+    "Prefer a single / route with layout \"main\" unless the user explicitly asks for multiple pages.",
+    "Each route must include a page Spec whose root exists in page.elements.",
     "The main layout must include one Slot element.",
     "Keep props plain JSON. Do not include functions, imports, JSX, markdown, or external assets.",
     "Make the copy specific to the user's business input while preserving these website-builder constraints.",
@@ -97,18 +113,16 @@ function validateSpec(value: unknown): NextAppSpec | null {
   const mainElements = asRecord(mainLayout?.elements);
 
   if (!routes || !layouts || !mainLayout || !mainElements) return null;
+  if (!asRecord(routes["/"])) return null;
   if (!Object.values(mainElements).some((element) => asRecord(element)?.type === "Slot")) return null;
 
-  for (const route of requiredRoutes) {
-    const routeSpec = asRecord(routes[route]);
+  for (const routeSpecValue of Object.values(routes)) {
+    const routeSpec = asRecord(routeSpecValue);
     const page = asRecord(routeSpec?.page);
     const elements = asRecord(page?.elements);
     if (!routeSpec || !page || !elements) return null;
-    if (routeSpec.layout !== "main") return null;
+    if (routeSpec.layout && !asRecord(layouts[routeSpec.layout as string])) return null;
     if (typeof page.root !== "string" || !elements[page.root]) return null;
-
-    const elementTypes = Object.values(elements).map((element) => asRecord(element)?.type);
-    if (!elementTypes.includes("Page") || !elementTypes.includes("Hero") || !elementTypes.includes("FeatureGrid")) return null;
   }
 
   const allElementTypes = [

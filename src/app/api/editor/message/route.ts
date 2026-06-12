@@ -46,7 +46,7 @@ export async function POST(request: Request) {
         description: `${specFile.input.description} ${safeMessage}`.trim(),
       },
     };
-    const generatedFiles = renderSpecToFiles(nextSpec);
+    const generatedFiles = await renderSpecToFiles(nextSpec);
     await prisma.$transaction(
       generatedFiles.map((file) =>
         prisma.siteFile.upsert({

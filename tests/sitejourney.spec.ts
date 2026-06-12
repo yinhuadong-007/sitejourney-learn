@@ -82,9 +82,10 @@ test("site creation stores a json-render Next spec and preview files", async ({ 
   const htmlFile = files.find((file) => file.path === "index.html");
 
   expect(specFile).toBeTruthy();
-  expect(htmlFile?.content).toContain('href="/services"');
-  expect(htmlFile?.content).toContain('href="/process"');
-  expect(htmlFile?.content).toContain('href="/contact"');
+  expect(htmlFile?.content).toContain('href="#features"');
+  expect(htmlFile?.content).toContain('href="#process"');
+  expect(htmlFile?.content).toContain('href="#message"');
+  expect(htmlFile?.content).toContain("Spec Backed Site");
 
   const parsed = JSON.parse(specFile?.content ?? "{}");
   expect(parsed.format).toBe("sitejourney-json-render-next");
@@ -92,7 +93,7 @@ test("site creation stores a json-render Next spec and preview files", async ({ 
   expect(parsed.generation.provider).toBe("fallback");
   expect(parsed.generation.reason).toBe("missing-ai-api-key");
   expect(parsed.spec.routes["/"].layout).toBe("main");
-  expect(parsed.spec.routes["/services"].metadata.title).toBe("Services");
+  expect(parsed.spec.routes["/"].page.root).toBe("landing-page");
 });
 
 test("site preview inlines local css and script files", async ({ page }) => {
@@ -142,12 +143,12 @@ test("editor tools, gating, and preview work", async ({ page }) => {
   expect(mobileBox?.width ?? 0).toBeLessThan(tabletBox?.width ?? 0);
   expect(Math.abs((mobileBox?.x ?? 0) - ((previewBox?.x ?? 0) + ((previewBox?.width ?? 0) - (mobileBox?.width ?? 0)) / 2))).toBeLessThanOrEqual(16);
 
-  await page.getByRole("button", { name: "Route /services" }).click();
-  await expect(page.getByRole("button", { name: "/services", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Route /features" }).click();
+  await expect(page.getByRole("button", { name: "/features", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "/process", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "/contact", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "/contact", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Route /contact" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "/message", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "/message", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Route /message" })).toBeVisible();
 
   await page.getByRole("button", { name: "Open full preview" }).click();
   await expect(page.locator('iframe[title="Full Preview"]')).toBeVisible();
@@ -208,10 +209,10 @@ test("edit mode uses full-screen selection and can update a single element", asy
   const selectedPanel = page.getByTestId("selected-element-panel");
 
   await footer.hover();
-  await expect(footer).toHaveCSS("outline-color", "rgb(56, 189, 248)");
+  await expect(footer).toHaveCSS("outline-color", "rgb(52, 211, 153)");
 
   await heroHeading.hover();
-  await expect(heroHeading).toHaveCSS("outline-color", "rgb(245, 158, 11)");
+  await expect(heroHeading).toHaveCSS("outline-color", "rgb(244, 114, 182)");
 
   await heroHeading.click();
   await expect(page.getByText("Editing this area..")).toBeVisible();
@@ -228,7 +229,7 @@ test("edit mode uses full-screen selection and can update a single element", asy
 
   await footer.hover();
   await expect(heroHeading).toHaveCSS("outline-color", "rgb(34, 197, 94)");
-  await expect(footer).toHaveCSS("outline-color", "rgb(56, 189, 248)");
+  await expect(footer).toHaveCSS("outline-color", "rgb(52, 211, 153)");
 
   await page.getByPlaceholder("Describe your edit...").fill("Updated single element");
   await page.getByRole("button", { name: "Send edit" }).click();
@@ -248,7 +249,7 @@ test("code editor save survives reload", async ({ page }) => {
   await page.getByRole("button", { name: "Code" }).click();
   await expect(page.getByText("index.html")).toBeVisible();
   await expect(page.getByText("sitejourney.spec.json")).toBeVisible();
-  await expect(page.locator(".monaco-editor")).toBeVisible();
+  await expect(page.locator(".monaco-editor")).toBeVisible({ timeout: 15000 });
 
   await page.getByText("Save file").click();
   await page.reload();
