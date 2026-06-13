@@ -1,0 +1,612 @@
+{
+  "assets": {
+    "logo": {
+      "alt": "毛孩子小屋 logo",
+      "url": "/api/resources/home-builder/edb47f4136b38de09e9738f159a304f1a1d9ddfb-png-922w-1346h-9cb9124f-88cb-4e51-94ea-c112968972b5.webp"
+    },
+    "photos": [
+      {
+        "alt": "宠物美容护理展示",
+        "url": "/api/resources/home-builder/comfyui-00001-pvgta-1770282804-1-7f19f5d9-0222-4919-a340-d96b3606b594.png",
+        "usage": "hero"
+      },
+      {
+        "alt": "宠物寄养环境",
+        "url": "/api/resources/home-builder/qq20260206-145945-41d1e817-9600-458b-ac91-661d72a8d140.png",
+        "usage": "gallery"
+      }
+    ]
+  },
+  "layouts": {
+    "main": {
+      "elements": {
+        "site-footer": {
+          "children": [],
+          "props": {
+            "brand": "毛孩子小屋",
+            "contactInfo": {
+              "address": "中国上海市嘉定区南翔镇",
+              "email": "123456789@qq.com",
+              "phone": "15355267894"
+            },
+            "copyright": "© 2025 毛孩子小屋",
+            "links": [
+              {
+                "href": "/",
+                "label": "首页"
+              },
+              {
+                "href": "/about",
+                "label": "关于我们"
+              },
+              {
+                "href": "/services",
+                "label": "服务"
+              },
+              {
+                "href": "/contact",
+                "label": "联系"
+              }
+            ],
+            "logoUrl": "/api/resources/home-builder/edb47f4136b38de09e9738f159a304f1a1d9ddfb-png-922w-1346h-9cb9124f-88cb-4e51-94ea-c112968972b5.webp",
+            "text": "用心陪伴每一只毛孩子，提供安全、舒适、专业的宠物服务。",
+            "variant": "columns"
+          },
+          "type": "Footer"
+        },
+        "site-nav": {
+          "children": [],
+          "props": {
+            "brand": "毛孩子小屋",
+            "links": [
+              {
+                "href": "/",
+                "label": "首页"
+              },
+              {
+                "href": "/about",
+                "label": "关于我们"
+              },
+              {
+                "href": "/services",
+                "label": "服务"
+              },
+              {
+                "href": "/contact",
+                "label": "联系"
+              }
+            ],
+            "logoAlt": "毛孩子小屋 logo",
+            "logoUrl": "/api/resources/home-builder/edb47f4136b38de09e9738f159a304f1a1d9ddfb-png-922w-1346h-9cb9124f-88cb-4e51-94ea-c112968972b5.webp",
+            "primaryAction": {
+              "href": "/contact",
+              "label": "预约体验"
+            },
+            "variant": "glass-sticky"
+          },
+          "type": "NavBar"
+        },
+        "site-shell": {
+          "children": [
+            "site-nav",
+            "slot",
+            "site-footer"
+          ],
+          "props": {
+            "accent": "yellow",
+            "backgroundStyle": "dark-gradient",
+            "surfaceStyle": "glass",
+            "theme": "dark",
+            "title": "毛孩子小屋"
+          },
+          "type": "SiteShell"
+        },
+        "slot": {
+          "children": [],
+          "props": {},
+          "type": "Slot"
+        }
+      },
+      "root": "site-shell"
+    }
+  },
+  "metadata": {
+    "description": "你家毛孩子的第二个家。专注于猫咪、狗狗和小型宠物的安全、舒适、专业服务。",
+    "title": {
+      "default": "毛孩子小屋",
+      "template": "%s | 毛孩子小屋"
+    }
+  },
+  "routes": {
+    "/": {
+      "layout": "main",
+      "metadata": {
+        "description": "你家毛孩子的第二个家。提供宠物美容、寄养、用品等一站式服务。",
+        "title": "毛孩子小屋 - 宠物服务专家"
+      },
+      "page": {
+        "elements": {
+          "cta": {
+            "children": [],
+            "props": {
+              "description": "预约即享首次美容 8 折优惠，寄养赠送宠物零食大礼包。",
+              "headline": "今天就开始宠爱您的毛孩子",
+              "primaryCta": {
+                "href": "/contact",
+                "label": "立即预约"
+              },
+              "secondaryCta": {
+                "href": "/services",
+                "label": "查看服务详情"
+              },
+              "variant": "gradient-panel"
+            },
+            "type": "CTA"
+          },
+          "features": {
+            "children": [],
+            "props": {
+              "columns": 3,
+              "description": "从日常护理到寄养照顾，我们为您的毛孩子提供全方位服务。",
+              "eyebrow": "我们的服务",
+              "headline": "一站式宠物关怀",
+              "id": null,
+              "items": [
+                {
+                  "description": "洗澡、剪毛、指甲修剪、耳部清洁，让宠物清爽漂亮。",
+                  "icon": null,
+                  "title": "宠物美容"
+                },
+                {
+                  "description": "24小时看护，独立空间，定时遛放，实时视频反馈。",
+                  "icon": null,
+                  "title": "安心寄养"
+                },
+                {
+                  "description": "精选优质口粮、玩具、窝垫，满足日常所需。",
+                  "icon": null,
+                  "title": "宠物用品"
+                }
+              ],
+              "variant": "icon-cards"
+            },
+            "type": "Features"
+          },
+          "hero": {
+            "children": [],
+            "props": {
+              "badge": "上海本地宠物服务",
+              "description": "专业美容、安心寄养、精选用品——我们用细心和经验，给您的宠物家一般的温暖。",
+              "headline": "让毛孩子的每一天都快乐健康",
+              "highlights": [
+                "专业美容护理",
+                "安全寄养环境",
+                "正品宠物用品"
+              ],
+              "primaryCta": {
+                "href": "/contact",
+                "label": "预约服务"
+              },
+              "secondaryCta": {
+                "href": "/services",
+                "label": "了解服务"
+              },
+              "variant": "centered-gradient",
+              "visual": {
+                "alt": "宠物美容示例",
+                "src": "/api/resources/home-builder/comfyui-00001-pvgta-1770282804-1-7f19f5d9-0222-4919-a340-d96b3606b594.png",
+                "style": "rounded-photo",
+                "subtitle": null,
+                "title": null,
+                "type": "image"
+              }
+            },
+            "type": "Hero"
+          },
+          "landing-page": {
+            "children": [
+              "hero",
+              "features",
+              "steps",
+              "cta"
+            ],
+            "props": {
+              "background": "default",
+              "maxWidth": "container",
+              "spacing": "normal"
+            },
+            "type": "PageStack"
+          },
+          "steps": {
+            "children": [],
+            "props": {
+              "description": "简单预约流程，让您的毛孩子快速体验专业服务。",
+              "eyebrow": "轻松开启",
+              "headline": "三步享受贴心服务",
+              "id": null,
+              "steps": [
+                {
+                  "description": "通过电话或微信预约服务时间，我们为您安排。",
+                  "icon": null,
+                  "title": "在线预约"
+                },
+                {
+                  "description": "专业美容师或寄养师接待，了解宠物需求。",
+                  "icon": null,
+                  "title": "到店体验"
+                },
+                {
+                  "description": "服务完成后，您可以随时接回干净健康的毛孩子。",
+                  "icon": null,
+                  "title": "满意回家"
+                }
+              ],
+              "variant": "numbered-cards"
+            },
+            "type": "Steps"
+          }
+        },
+        "root": "landing-page",
+        "state": {}
+      }
+    },
+    "/about": {
+      "layout": "main",
+      "metadata": {
+        "description": "了解毛孩子小屋的故事、理念和团队。",
+        "title": "关于我们 | 毛孩子小屋"
+      },
+      "page": {
+        "elements": {
+          "about-features": {
+            "children": [],
+            "props": {
+              "columns": 2,
+              "description": "安全、专业、透明，让您放心托付。",
+              "eyebrow": "我们的优势",
+              "headline": "为什么选择我们",
+              "id": null,
+              "items": [
+                {
+                  "description": "所有美容师持有高级宠物护理证书，寄养员具备急救知识。",
+                  "icon": null,
+                  "title": "专业团队"
+                },
+                {
+                  "description": "24 小时监控，您可随时在线查看宠物状态。",
+                  "icon": null,
+                  "title": "透明环境"
+                }
+              ],
+              "variant": "simple"
+            },
+            "type": "Features"
+          },
+          "about-hero": {
+            "children": [],
+            "props": {
+              "badge": "关于我们",
+              "description": "毛孩子小屋成立于 2023 年，由一群资深宠物爱好者和专业美容师创建。我们相信每一只宠物都值得被温柔对待。",
+              "headline": "因为爱，所以专业",
+              "highlights": [
+                "3 年服务经验",
+                "1000+ 宠物家庭信赖",
+                "专业持证团队"
+              ],
+              "primaryCta": null,
+              "secondaryCta": null,
+              "variant": "left-aligned",
+              "visual": {
+                "alt": "宠物寄养环境",
+                "src": "/api/resources/home-builder/qq20260206-145945-41d1e817-9600-458b-ac91-661d72a8d140.png",
+                "style": "rounded-photo",
+                "subtitle": null,
+                "title": null,
+                "type": "image"
+              }
+            },
+            "type": "Hero"
+          },
+          "about-page": {
+            "children": [
+              "about-hero",
+              "about-features",
+              "about-product"
+            ],
+            "props": {
+              "background": "default",
+              "maxWidth": "narrow",
+              "spacing": "normal"
+            },
+            "type": "PageStack"
+          },
+          "about-product": {
+            "children": [],
+            "props": {
+              "cards": [
+                {
+                  "label": "服务宠物数量",
+                  "value": "500+"
+                },
+                {
+                  "label": "好评率",
+                  "value": "98%"
+                }
+              ],
+              "description": "干净整洁的环境，专业的护理流程，毛孩子们开心的笑容。",
+              "eyebrow": "服务展示",
+              "headline": "看看我们的日常",
+              "id": null,
+              "image": null,
+              "images": [
+                {
+                  "alt": "宠物美容护理",
+                  "src": "/api/resources/home-builder/comfyui-00001-pvgta-1770282804-1-7f19f5d9-0222-4919-a340-d96b3606b594.png"
+                },
+                {
+                  "alt": "宠物寄养环境",
+                  "src": "/api/resources/home-builder/qq20260206-145945-41d1e817-9600-458b-ac91-661d72a8d140.png"
+                }
+              ],
+              "variant": "gallery"
+            },
+            "type": "ProductPreview"
+          }
+        },
+        "root": "about-page",
+        "state": {}
+      }
+    },
+    "/contact": {
+      "layout": "main",
+      "metadata": {
+        "description": "预约服务或咨询问题，随时联系我们。",
+        "title": "联系我们 | 毛孩子小屋"
+      },
+      "page": {
+        "elements": {
+          "contact-form": {
+            "children": [],
+            "props": {
+              "description": "填写信息，我们会在 2 小时内联系您。也可直接电话或邮件联系我们。",
+              "eyebrow": "预约 & 咨询",
+              "fields": [
+                {
+                  "label": "您的姓名",
+                  "name": "name",
+                  "options": null,
+                  "placeholder": "张三",
+                  "required": true,
+                  "type": "text"
+                },
+                {
+                  "label": "邮箱",
+                  "name": "email",
+                  "options": null,
+                  "placeholder": "example@email.com",
+                  "required": true,
+                  "type": "email"
+                },
+                {
+                  "label": "手机号",
+                  "name": "phone",
+                  "options": null,
+                  "placeholder": "15355267894",
+                  "required": true,
+                  "type": "text"
+                },
+                {
+                  "label": "宠物类型",
+                  "name": "petType",
+                  "options": [
+                    {
+                      "label": "猫咪",
+                      "value": "cat"
+                    },
+                    {
+                      "label": "狗狗",
+                      "value": "dog"
+                    },
+                    {
+                      "label": "其他",
+                      "value": "other"
+                    }
+                  ],
+                  "placeholder": "请选择",
+                  "required": false,
+                  "type": "select"
+                },
+                {
+                  "label": "需求描述",
+                  "name": "message",
+                  "options": null,
+                  "placeholder": "例如：需要美容，贵宾犬，5公斤",
+                  "required": true,
+                  "type": "textarea"
+                }
+              ],
+              "headline": "为您和毛孩子服务",
+              "id": "message",
+              "layout": "split-card",
+              "sideContent": {
+                "items": [
+                  "电话：15355267894",
+                  "邮箱：123456789@qq.com",
+                  "地址：上海市嘉定区南翔镇",
+                  "营业时间：周一至周日 9:00-20:00"
+                ],
+                "title": "其他联系方式"
+              },
+              "submitLabel": "提交预约",
+              "successMessage": "感谢您的预约！我们将尽快与您确认时间。"
+            },
+            "type": "ContactForm"
+          },
+          "contact-info": {
+            "children": [],
+            "props": {
+              "address": "中国上海市嘉定区南翔镇",
+              "description": "欢迎来店参观，预约体验更佳。",
+              "email": "123456789@qq.com",
+              "headline": "门店信息",
+              "id": null,
+              "phone": "15355267894",
+              "variant": "cards"
+            },
+            "type": "ContactInfo"
+          },
+          "contact-page": {
+            "children": [
+              "contact-form",
+              "contact-info",
+              "faq"
+            ],
+            "props": {
+              "background": "default",
+              "maxWidth": "narrow",
+              "spacing": "normal"
+            },
+            "type": "PageStack"
+          },
+          "faq": {
+            "children": [],
+            "props": {
+              "headline": "常见问题",
+              "items": [
+                {
+                  "answer": "您可以自带，也可以使用我们提供的优质宠物粮。",
+                  "question": "寄养需要自带食物吗？"
+                },
+                {
+                  "answer": "基础美容约 1 小时，高级美容约 1.5-2 小时。",
+                  "question": "美容一般需要多久？"
+                },
+                {
+                  "answer": "5 公里内免费上门接送，超出按距离收费。",
+                  "question": "可以上门接送吗？"
+                }
+              ],
+              "variant": "accordion"
+            },
+            "type": "FAQ"
+          }
+        },
+        "root": "contact-page",
+        "state": {}
+      }
+    },
+    "/services": {
+      "layout": "main",
+      "metadata": {
+        "description": "了解我们的宠物美容、寄养和用品服务详情。",
+        "title": "服务项目 | 毛孩子小屋"
+      },
+      "page": {
+        "elements": {
+          "services-cta": {
+            "children": [],
+            "props": {
+              "description": "基础美容仅需 68 元（原价 98 元），寄养首日半价。",
+              "headline": "首次体验特惠",
+              "primaryCta": {
+                "href": "/contact",
+                "label": "立即预约"
+              },
+              "secondaryCta": null,
+              "variant": "banner"
+            },
+            "type": "CTA"
+          },
+          "services-features": {
+            "children": [],
+            "props": {
+              "columns": 3,
+              "description": "根据您和毛孩子的需求，提供灵活选择。",
+              "eyebrow": "服务项目",
+              "headline": "全方位宠物服务",
+              "id": null,
+              "items": [
+                {
+                  "description": "含洗澡、吹干、梳毛、剪指甲。约 60 分钟。",
+                  "icon": null,
+                  "title": "基础美容"
+                },
+                {
+                  "description": "含基础美容 + 造型修剪、耳道清洁、牙齿护理。",
+                  "icon": null,
+                  "title": "高级美容"
+                },
+                {
+                  "description": "1-3 天，每日遛放、喂食、陪伴。",
+                  "icon": null,
+                  "title": "短期寄养"
+                },
+                {
+                  "description": "4 天以上，定期反馈视频照片。",
+                  "icon": null,
+                  "title": "长期寄养"
+                },
+                {
+                  "description": "精选猫粮狗粮、零食、玩具、日用品。",
+                  "icon": null,
+                  "title": "宠物用品"
+                },
+                {
+                  "description": "免费提供宠物日常护理建议。",
+                  "icon": null,
+                  "title": "健康咨询"
+                }
+              ],
+              "variant": "cards"
+            },
+            "type": "Features"
+          },
+          "services-page": {
+            "children": [
+              "services-features",
+              "services-steps",
+              "services-cta"
+            ],
+            "props": {
+              "background": "default",
+              "maxWidth": "container",
+              "spacing": "normal"
+            },
+            "type": "PageStack"
+          },
+          "services-steps": {
+            "children": [],
+            "props": {
+              "description": "从预约到完成，全程透明可控。",
+              "eyebrow": "服务流程",
+              "headline": "每一步都精心安排",
+              "id": null,
+              "steps": [
+                {
+                  "description": "了解需求，推荐适合的服务套餐。",
+                  "title": "咨询与预约"
+                },
+                {
+                  "description": "送宠物到店或预约上门接送（5 公里内免费）。",
+                  "title": "到店或上门"
+                },
+                {
+                  "description": "专业操作，实时发送照片。",
+                  "title": "服务进行"
+                },
+                {
+                  "description": "服务完成，满意后付款。",
+                  "title": "验收与反馈"
+                }
+              ],
+              "variant": "timeline"
+            },
+            "type": "Steps"
+          }
+        },
+        "root": "services-page",
+        "state": {}
+      }
+    }
+  }
+}

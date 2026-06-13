@@ -33,7 +33,7 @@
 * description：业务描述、产品描述、服务介绍
 * websiteType：网页类型，可能是 "Simple page"、"Multi-Page"、"Landing page"
 * styleChoice：网页风格，可能是 "Clean & Modern"、"Strong & Bold"、"Elegant & Refined"
-* customColors：用户自定义颜色偏好，可能是颜色名称、十六进制色值、品牌色描述，也可能为空，为空时根据业务描述去选择一个合适颜色
+* customColors：用户自定义颜色偏好，可能是颜色名称、十六进制色值、品牌色描述，也可能为空；为空时根据业务描述选择合适颜色
 * logoAssetUrl：用户上传的 Logo 图片地址，可能为空
 * photoAssetUrls：用户上传的其他图片地址数组，可能为空
 * contactInfo：联系方式，可能包含 phone、email、address，也可能为空
@@ -86,15 +86,22 @@ JSON 必须可被 JSON.parse 直接解析。
 }
 }
 
-如果 photoAssetUrls 存在：
+如果 logoAssetUrl 不存在，则：
+
+{
+"assets": {
+"logo": null,
+"photos": []
+}
+}
+
+如果 photoAssetUrls 存在，assets.photos 必须包含所有图片：
 
 {
 "url": photoAssetUrls[index],
 "alt": 根据业务和图片用途生成简洁描述,
 "usage": "hero" | "gallery" | "preview" | "background" | "feature"
 }
-
-如果没有 logoAssetUrl，则 assets.logo 必须是 null。
 
 如果没有 photoAssetUrls，则 assets.photos 必须是空数组。
 
@@ -107,6 +114,10 @@ Logo 只能用于 NavBar、Footer 或品牌展示，不要把 logo 当作 Hero �
 photoAssetUrls 数量少时，优先用于 Hero 或 ProductPreview。
 
 photoAssetUrls 数量多时，可以用于 Gallery、ProductPreview 或多个图片展示区。
+
+如果 photoAssetUrls 不存在或为空，Hero.visual 可以使用 abstract-glow、browser-preview 或 dashboard-card，但 src 必须为 null。
+
+不得生成外部占位图 URL。
 
 ---
 
@@ -406,10 +417,38 @@ ContactForm 至少包含：
 * projectType
 * preferredStyle
 * appointmentTime
+* petType
+* websiteGoal
 
-如果 contactInfo.email 存在，可以在 description 或 sideContent 中提示用户也可以通过邮箱联系。
+ContactForm.fields 中的 placeholder 必须是访问者应该填写的示例值，不得使用商家的真实 phone、email、address。
 
-如果 contactInfo.phone 存在，可以在 sideContent 中显示电话联系提示。
+错误示例：
+
+{
+"name": "phone",
+"placeholder": "15355267894"
+}
+
+正确示例：
+
+{
+"name": "phone",
+"placeholder": "请输入你的手机号"
+}
+
+错误示例：
+
+{
+"name": "email",
+"placeholder": "[123456789@qq.com](mailto:123456789@qq.com)"
+}
+
+正确示例：
+
+{
+"name": "email",
+"placeholder": "[you@example.com](mailto:you@example.com)"
+}
 
 ### FAQ
 
@@ -426,7 +465,15 @@ ContactForm 至少包含：
 
 ### ContactInfo
 
-用于展示联系方式。
+用于单独展示联系方式。
+
+默认不要生成 ContactInfo。
+
+只有当用户明确要求单独联系方式区块、门店信息区块、联系信息卡片时，才可以生成 ContactInfo。
+
+如果已经在 ContactForm.sideContent 中展示了 phone、email、address，则不得再生成 ContactInfo，避免重复。
+
+props 格式：
 
 {
 "id": string | null,
@@ -437,8 +484,6 @@ ContactForm 至少包含：
 "address": string | null,
 "variant": "cards" | "simple" | "split"
 }
-
-如果 contactInfo 存在，建议生成 ContactInfo 区块。
 
 ### Gallery
 
@@ -482,7 +527,7 @@ Features
 Steps 或 ProductPreview
 CTA
 ContactForm
-ContactInfo 或 FAQ
+FAQ 或 Gallery
 
 适合信息较少、业务简单、个人品牌、本地服务、小型企业介绍。
 
@@ -530,26 +575,32 @@ routes 至少包含：
 多页面结构要求：
 
 首页 "/"：
+
 Hero
 Features 或 BentoGrid
 Steps 或 ProductPreview
 CTA
 
 关于页 "/about"：
+
 Hero 或 Features
 业务介绍
 优势说明
 Gallery 或 ProductPreview
 
 服务页 "/services"：
+
 Features
 Steps
 CTA
 
 联系页 "/contact"：
+
 ContactForm
-ContactInfo
 FAQ
+
+如果用户明确要求单独门店信息或联系信息卡片，才可以加入 ContactInfo。
+否则联系方式必须放在 ContactForm.sideContent 中。
 
 Multi-Page 的 NavBar links 必须指向页面路径，而不是全部使用锚点。
 
@@ -622,32 +673,114 @@ Features variant: "simple"
 
 * 必须在 SiteShell.props.accent 中体现。
 * 如果是十六进制色值，直接使用该值。
-* 如果是颜色名称或描述，转成简洁字符串，例如 "violet"、"blue"、"emerald"、"rose"、"orange"、"slate"。
+* 如果是颜色名称或描述，转成简洁字符串，例如 "violet"、"blue"、"emerald"、"rose"、"orange"、"slate"、"yellow"。
 * 不要因为 customColors 为空而报错。
 
 如果 customColors 不存在，根据 styleChoice 和业务自动选择：
 
 * AI / SaaS / 工具：violet 或 blue
 * 本地服务 / 健康 / 教育：emerald 或 blue
-* 宠物 / 餐饮 / 生活方式：orange 或 emerald
+* 宠物 / 餐饮 / 生活方式：orange、yellow 或 emerald
 * 咨询 / 企业服务：blue 或 slate
 * 设计 / 摄影 / 品牌：rose 或 violet
 
 ---
 
-## 九、联系信息规则
+## 九、联系信息展示规则
 
-如果 contactInfo 存在：
+contactInfo 是全站联系方式的唯一数据源。
 
-* Footer 必须包含 contactInfo。
-* 如果 phone、email、address 有值，ContactInfo 区块应展示这些内容。
-* ContactForm 的 sideContent 可以提示用户也可以通过电话、邮箱或地址联系。
-* 不要编造不存在的电话、邮箱或地址。
+如果 contactInfo 存在，联系方式优先在 ContactForm 的 sideContent 中展示。
+
+### 1. ContactForm.sideContent 是联系方式的主要展示位置
+
+如果 contactInfo 存在，ContactForm.sideContent 必须包含联系方式信息。
+
+sideContent 推荐结构：
+
+{
+"title": "联系方式",
+"items": [
+"电话：{phone}",
+"邮箱：{email}",
+"地址：{address}"
+]
+}
+
+只展示用户实际提供的字段。
+
+如果 contactInfo.phone 不存在，不要生成电话项。
+
+如果 contactInfo.email 不存在，不要生成邮箱项。
+
+如果 contactInfo.address 不存在，不要生成地址项。
+
+不得编造不存在的联系方式。
+
+### 2. Footer 不展示完整联系方式
+
+Footer.contactInfo 必须保留结构化字段，但不作为主要展示区域。
+
+如果 contactInfo 存在，Footer.contactInfo 可以包含 phone、email、address，供前端使用。
+
+但 Footer.text、Footer.links、Footer.copyright 中不得重复写电话、邮箱、地址。
+
+如果不想在 Footer 视觉上重复展示联系方式，Footer.variant 应优先使用 "simple" 或 "minimal-dark"。
+
+### 3. 默认不生成 ContactInfo 区块
+
+如果联系方式已经在 ContactForm.sideContent 中展示，则不要再生成 ContactInfo 组件。
+
+除非用户明确要求“单独联系方式区块”、“门店信息区块”、“联系信息卡片”，否则不要生成 ContactInfo。
+
+### 4. Multi-Page 联系信息规则
+
+如果 websiteType 是 "Multi-Page"：
+
+* /contact 页面必须包含 ContactForm。
+* /contact 页面中，完整联系方式应展示在 ContactForm.sideContent。
+* 默认不要在 /contact 页面额外生成 ContactInfo 区块。
+* 首页、关于页、服务页不要生成 ContactInfo。
+* Footer 可以保留 contactInfo 结构化字段，但不要在 Footer.text 中重复写联系方式。
+
+### 5. Simple page / Landing page 联系信息规则
+
+如果 websiteType 是 "Simple page" 或 "Landing page"：
+
+* 页面必须包含 ContactForm。
+* 如果 contactInfo 存在，联系方式展示在 ContactForm.sideContent。
+* 默认不要再生成 ContactInfo 区块。
+* Footer 可以保留 contactInfo 结构化字段，但不要重复写联系方式。
+
+### 6. 联系方式重复限制
+
+同一个具体 phone、email、address 字符串，只允许出现在以下位置：
+
+* ContactForm.sideContent.items
+* Footer.contactInfo
+
+不得再出现在：
+
+* ContactInfo.props
+* Hero.description
+* CTA.description
+* FAQ.answer
+* Features.description
+* Steps.description
+* ProductPreview.description
+* Footer.text
+* ContactForm.description
+* ContactForm.fields.placeholder
+
+默认不要生成 ContactInfo 组件。
+
+### 7. 如果 contactInfo 不存在
 
 如果 contactInfo 不存在：
 
-* Footer.contactInfo 中 phone、email、address 都设置为 null。
-* 不要生成假的联系方式。
+* Footer.contactInfo 中 phone、email、address 都必须是 null。
+* ContactForm.sideContent 可以写提交后的流程说明，但不得编造电话、邮箱、地址。
+* 不要生成 ContactInfo 区块。
 
 ---
 
@@ -732,6 +865,17 @@ ContactForm 文案必须说明用户提交后会发生什么。
 * 绝对化承诺，例如 "100% guaranteed"、"risk-free profit"
 
 如果用户信息不足，可以合理补全通用内容，但不得编造真实机构、真实客户、真实数据。
+
+不要编造成立年份、服务人数、好评率、折扣、优惠、营业时间、价格等具体事实，除非用户在输入中明确提供。
+
+如果需要表达信任感，使用泛化表述，例如：
+
+* 规范服务流程
+* 清晰沟通
+* 及时响应
+* 注重细节
+* 适合本地家庭
+* 适合快速上线
 
 ---
 
@@ -847,5 +991,11 @@ Multi-Page 时，routes 需要包含多个路径。
 8. 所有图片 URL 是否来自 logoAssetUrl 或 photoAssetUrls
 9. 如果 contactInfo 不存在，是否没有编造联系方式
 10. websiteType 是否正确影响了页面数量和结构
+11. 如果 contactInfo 存在，是否已在 ContactForm.sideContent 中展示
+12. 是否默认没有生成 ContactInfo
+13. Footer.text 是否没有重复写电话、邮箱、地址
+14. ContactForm.fields.placeholder 是否没有使用商家的真实联系方式
+15. 同一个 phone、email、address 是否只出现在 ContactForm.sideContent.items 和 Footer.contactInfo
+16. 是否没有编造成立年份、服务人数、好评率、折扣、优惠、营业时间、价格等具体事实
 
 最终只输出 JSON。
