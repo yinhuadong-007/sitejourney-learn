@@ -10,6 +10,7 @@ type RenderElement = {
 type RenderFn = (props: AnyProps, children: string, renderChildren: () => string) => string;
 type LinkItem = { label?: string; href?: string };
 type CardItem = { title?: string; body?: string; description?: string; quote?: string; author?: string; role?: string; label?: string; value?: string };
+type ImageItem = { src?: string; url?: string; alt?: string };
 
 function asString(value: unknown, fallback = "") {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
@@ -122,6 +123,14 @@ const registry: Record<string, RenderFn> = {
       .map((item, index) => `<article class="sj-card" data-index="${index}"><h3>${escapeHtml(asString(item.title, asString(item.label, "Feature")))}</h3><p>${escapeHtml(asString(item.body, asString(item.description, asString(item.value))))}</p></article>`)
       .join("")}</div></section>`;
   },
+  Features(props) {
+    const items = asArray<CardItem & { icon?: string }>(props.items);
+    const columns = Number(props.columns);
+    const gridClass = columns >= 3 ? "sj-grid-three" : "";
+    return `<section${attr("id", asString(props.id))} class="sj-section sj-feature-grid">${sectionHeader(props)}<div class="${className("sj-grid", gridClass)}">${items
+      .map((item, index) => `<article class="sj-card" data-index="${index}">${item.icon ? `<span class="sj-card-icon">${escapeHtml(item.icon)}</span>` : ""}<h3>${escapeHtml(asString(item.title, asString(item.label, "Feature")))}</h3><p>${escapeHtml(asString(item.body, asString(item.description, asString(item.value))))}</p></article>`)
+      .join("")}</div></section>`;
+  },
   BentoGrid(props) {
     const items = asArray<CardItem & { size?: string; icon?: string }>(props.items);
     return `<section${attr("id", asString(props.id))} class="sj-section sj-bento">${sectionHeader(props)}<div class="sj-bento-grid">${items
@@ -177,6 +186,28 @@ const registry: Record<string, RenderFn> = {
       .map((item, index) => `<details${index === 0 ? " open" : ""}><summary>${escapeHtml(asString(item.question))}</summary><p>${escapeHtml(asString(item.answer))}</p></details>`)
       .join("")}</div></section>`;
   },
+  ContactInfo(props) {
+    const contactItems = [
+      { label: "EMAIL", icon: "mail", value: asString(props.email) },
+      { label: "CALL", icon: "phone", value: asString(props.phone) },
+      { label: "STUDIO", icon: "pin", value: asString(props.address) },
+    ].filter((item) => item.value);
+    const itemsHtml = contactItems
+      .map((item) => `<article class="sj-contact-info-item"><span class="sj-contact-info-icon" data-icon="${escapeHtml(item.icon)}"></span><div><span class="sj-contact-info-label">${escapeHtml(item.label)}</span><strong class="sj-contact-info-value">${escapeHtml(item.value)}</strong></div></article>`)
+      .join("");
+    return `<section${attr("id", asString(props.id))} class="sj-section sj-contact-info">${sectionHeader(props)}<div class="sj-contact-info-list">${itemsHtml}</div></section>`;
+  },
+  Gallery(props) {
+    const images = asArray<ImageItem>(props.images);
+    const imageHtml = images
+      .map((image) => {
+        const src = asString(image.src, asString(image.url));
+        if (!src) return "";
+        return `<figure class="sj-gallery-item"><img src="${escapeHtml(src)}" alt="${escapeHtml(asString(image.alt, "Gallery image"))}" loading="lazy" /><figcaption>${escapeHtml(asString(image.alt))}</figcaption></figure>`;
+      })
+      .join("");
+    return `<section${attr("id", asString(props.id))} class="sj-section sj-gallery">${sectionHeader(props)}<div class="sj-gallery-grid">${imageHtml}</div></section>`;
+  },
 };
 
 function mergeRouteWithLayout(appSpec: NextAppSpec, route: NextRouteSpec): Spec {
@@ -231,6 +262,10 @@ export function renderNextAppSpecToStaticMarkup(appSpec: NextAppSpec, routePath 
 }
 
 export function createJsonRenderStaticStyles() {
-  return `:root{color-scheme:dark;--sj-bg:#070a16;--sj-bg-soft:#10162a;--sj-text:#eef2ff;--sj-muted:#a6b0cf;--sj-line:rgba(255,255,255,.12);--sj-card:rgba(255,255,255,.08);--sj-card-strong:rgba(255,255,255,.12);--sj-accent:#8b5cf6;--sj-accent-2:#06b6d4;--sj-accent-3:#f59e0b}
+  const baseStyles = `:root{color-scheme:dark;--sj-bg:#070a16;--sj-bg-soft:#10162a;--sj-text:#eef2ff;--sj-muted:#a6b0cf;--sj-line:rgba(255,255,255,.12);--sj-card:rgba(255,255,255,.08);--sj-card-strong:rgba(255,255,255,.12);--sj-accent:#8b5cf6;--sj-accent-2:#06b6d4;--sj-accent-3:#f59e0b}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--sj-bg);color:var(--sj-text)}a{color:inherit;text-decoration:none}.sj-shell{min-height:100vh;background:#f8fbff;color:#0f172a}.sj-shell-dark{background:radial-gradient(circle at 20% 0%,rgba(139,92,246,.34),transparent 32%),radial-gradient(circle at 82% 12%,rgba(6,182,212,.26),transparent 28%),linear-gradient(180deg,#070a16 0%,#111827 58%,#080b13 100%);color:var(--sj-text)}.sj-nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px 8vw;border-bottom:1px solid var(--sj-line);background:rgba(7,10,22,.82);backdrop-filter:blur(18px)}.sj-brand{display:flex;align-items:center;gap:12px;font-weight:900}.sj-brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--sj-accent),var(--sj-accent-2));box-shadow:0 0 30px rgba(139,92,246,.45)}.sj-nav nav,.sj-footer nav{display:flex;flex-wrap:wrap;gap:18px;color:var(--sj-muted);font-size:14px}.sj-nav-action,.sj-button{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-weight:800}.sj-nav-action{padding:10px 14px;background:rgba(255,255,255,.1);border:1px solid var(--sj-line)}.sj-page-stack{overflow:hidden}.sj-page-dark{background:transparent}.sj-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.75fr);align-items:center;gap:44px;min-height:680px;padding:84px 8vw}.sj-hero-gradient{text-align:left}.sj-hero-copy{max-width:880px}.sj-badge,.sj-eyebrow{display:inline-flex;width:max-content;border:1px solid rgba(139,92,246,.35);border-radius:999px;background:rgba(139,92,246,.14);padding:8px 13px;color:#ddd6fe;font-size:13px;font-weight:800}.sj-hero h1{margin:24px 0 18px;font-size:clamp(44px,7vw,92px);line-height:.95;letter-spacing:0}.sj-hero p,.sj-section-head p,.sj-cta p{color:var(--sj-muted);font-size:18px;line-height:1.75;max-width:760px}.sj-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}.sj-button{min-height:44px;padding:12px 18px;border:1px solid var(--sj-line)}.sj-button-primary{background:linear-gradient(135deg,var(--sj-accent),var(--sj-accent-2));color:white;box-shadow:0 12px 34px rgba(6,182,212,.22)}.sj-button-secondary{background:rgba(255,255,255,.08);color:var(--sj-text)}.sj-highlights{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 0;padding:0;list-style:none;color:#dbeafe}.sj-highlights li{border:1px solid var(--sj-line);border-radius:999px;padding:8px 12px;background:rgba(255,255,255,.06)}.sj-visual,.sj-browser-preview,.sj-card,.sj-side-card,details{border:1px solid var(--sj-line);border-radius:8px;background:var(--sj-card);box-shadow:0 24px 80px rgba(0,0,0,.2)}.sj-visual{padding:26px;min-height:260px}.sj-window-bar{display:flex;gap:7px;margin-bottom:24px}.sj-window-bar span{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.35)}.sj-visual strong{display:block;font-size:24px}.sj-logo-wall,.sj-section{padding:72px 8vw}.sj-logo-wall{text-align:center}.sj-logo-wall>div{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:18px}.sj-logo-wall span{border:1px solid var(--sj-line);border-radius:999px;padding:10px 16px;background:rgba(255,255,255,.06);color:var(--sj-muted);font-weight:800}.sj-section-head{max-width:820px;margin:0 auto 34px;text-align:center}.sj-section-head h2,.sj-cta h2{margin:14px 0 12px;font-size:clamp(30px,4.5vw,56px);line-height:1.05}.sj-section-head p,.sj-cta p{margin-left:auto;margin-right:auto}.sj-grid,.sj-bento-grid{display:grid;gap:20px}.sj-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sj-grid-three{grid-template-columns:repeat(3,minmax(0,1fr))}.sj-bento-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.sj-card{padding:24px}.sj-card-large{grid-column:span 2}.sj-card h3{margin:10px 0 10px;font-size:22px}.sj-card p,.sj-card li,details p{color:var(--sj-muted);line-height:1.65}.sj-card-icon,.sj-step-number{display:inline-flex;width:36px;height:36px;align-items:center;justify-content:center;border-radius:8px;background:rgba(139,92,246,.18);color:#ddd6fe;font-weight:900}.sj-preview{display:grid;grid-template-columns:minmax(0,.8fr) minmax(320px,1fr);gap:28px;align-items:center}.sj-mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sj-mini-card{border:1px solid var(--sj-line);border-radius:8px;padding:14px;background:rgba(255,255,255,.06)}.sj-mini-card span{display:block;color:var(--sj-muted);font-size:13px}.sj-browser-preview{min-height:360px;padding:24px;background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.03))}.sj-browser-lines{display:grid;gap:14px}.sj-browser-lines i{display:block;height:54px;border-radius:8px;background:rgba(255,255,255,.08)}.sj-testimonials blockquote{margin:0}.sj-testimonial-meta{margin-top:18px}.sj-testimonial-meta span{display:block;color:var(--sj-muted)}.sj-cta{margin:72px 8vw;padding:48px;text-align:center;border:1px solid rgba(139,92,246,.28);border-radius:8px;background:linear-gradient(135deg,rgba(139,92,246,.22),rgba(6,182,212,.14))}.sj-cta .sj-actions{justify-content:center}.sj-contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.45fr);gap:24px}.sj-contact .sj-section-head{text-align:left;margin-left:0}.sj-form{display:grid;gap:14px}.sj-form label{display:grid;gap:7px;color:var(--sj-muted);font-weight:700}.sj-form input,.sj-form textarea,.sj-form select{width:100%;border:1px solid var(--sj-line);border-radius:8px;background:rgba(0,0,0,.22);color:var(--sj-text);padding:12px;font:inherit}.sj-form textarea{min-height:120px;resize:vertical}.sj-side-card ul{padding-left:20px}.sj-faq-list{max-width:880px;margin:0 auto;display:grid;gap:12px}details{padding:18px 20px}summary{cursor:pointer;font-weight:800}.sj-footer{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:36px 8vw;border-top:1px solid var(--sj-line);background:rgba(0,0,0,.18);color:var(--sj-muted)}.sj-footer strong{color:var(--sj-text)}.sj-footer p{margin:8px 0 0}.sj-footer small{max-width:220px;text-align:right}@media (max-width:900px){.sj-nav{position:relative;align-items:flex-start;flex-direction:column}.sj-hero,.sj-preview,.sj-contact{grid-template-columns:1fr}.sj-grid,.sj-grid-three,.sj-bento-grid{grid-template-columns:1fr}.sj-card-large{grid-column:auto}.sj-footer{flex-direction:column}.sj-footer small{text-align:left}.sj-hero{min-height:auto;padding-top:56px}.sj-hero h1{font-size:clamp(38px,13vw,64px)}}`;
+  return (
+    baseStyles +
+    `.sj-contact-info .sj-section-head{margin-bottom:32px}.sj-contact-info-list{display:grid;gap:26px;width:min(100%,440px);margin:0 auto}.sj-contact-info-item{display:grid;grid-template-columns:48px minmax(0,1fr);gap:24px;align-items:center}.sj-contact-info-icon{position:relative;display:inline-flex;width:48px;height:48px;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:rgba(255,255,255,.06);box-shadow:0 16px 34px rgba(0,0,0,.18)}.sj-contact-info-icon:before{color:#f59e0b;font-size:22px;line-height:1}.sj-contact-info-icon[data-icon="mail"]:before{content:"✉"}.sj-contact-info-icon[data-icon="phone"]:before{content:"⌕";transform:rotate(-35deg)}.sj-contact-info-icon[data-icon="pin"]:before{content:"⌖"}.sj-contact-info-label{display:block;margin-bottom:4px;color:rgba(166,176,207,.9);font-size:13px;font-weight:800;letter-spacing:.08em}.sj-contact-info-value{display:block;overflow-wrap:anywhere;color:var(--sj-text);font-size:18px;font-weight:800;line-height:1.35}.sj-gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.sj-gallery-item{margin:0;overflow:hidden;border:1px solid var(--sj-line);border-radius:8px;background:var(--sj-card)}.sj-gallery-item img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.sj-gallery-item figcaption{padding:12px 14px;color:var(--sj-muted);font-size:14px}@media (max-width:900px){.sj-gallery-grid{grid-template-columns:1fr}.sj-contact-info-list{width:min(100%,360px)}.sj-contact-info-item{grid-template-columns:44px minmax(0,1fr);gap:18px}.sj-contact-info-icon{width:44px;height:44px}}`
+  );
 }
