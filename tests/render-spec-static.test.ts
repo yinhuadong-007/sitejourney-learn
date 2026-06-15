@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createJsonRenderStaticStyles, renderNextAppSpecToStaticMarkup } from "../src/lib/website-builder/render-spec-static";
+import { ICONIFY_RUNTIME_URL, createJsonRenderStaticStyles, renderNextAppSpecToStaticMarkup } from "../src/lib/website-builder/render-spec-static";
 import { buildSiteJourneySpec, renderSpecToFiles } from "../src/lib/website-builder/json-render-site";
 import { renderPreviewDocument } from "../src/lib/site-preview";
 import { resolveSiteThemeTokens } from "../src/lib/website-builder/site-theme-tokens";
@@ -13,7 +13,18 @@ void (async () => {
           "site-shell": {
             type: "SiteShell",
             props: { title: "Renderer Coverage", theme: "dark", accent: "blue" },
-            children: ["slot"],
+            children: ["site-nav", "slot"],
+          },
+          "site-nav": {
+            type: "NavBar",
+            props: {
+              brand: "Renderer Coverage",
+              logoUrl: "/api/resources/home-builder/gift-box-732dd6d5-868b-4aca-a764-759a91b75277.png",
+              logoAlt: "Renderer Coverage logo",
+              links: [{ label: "Features", href: "#features" }],
+              variant: "glass-sticky",
+            },
+            children: [],
           },
           slot: { type: "Slot", props: {}, children: [] },
         },
@@ -30,7 +41,7 @@ void (async () => {
             "landing-page": {
               type: "PageStack",
               props: {},
-              children: ["features", "contact-info", "gallery", "product-preview"],
+              children: ["features", "bento", "contact-info", "gallery", "product-preview"],
             },
             features: {
               type: "Features",
@@ -41,8 +52,22 @@ void (async () => {
                 description: "The renderer should support the exact type emitted by the AI prompt.",
                 columns: 3,
                 items: [
-                  { title: "Direct support", description: "No fallback component wrapper.", icon: "spark" },
+                  { title: "Direct support", description: "No fallback component wrapper.", icon: "lucide:house" },
+                  { title: "Legacy data hidden", description: "Old bare icon strings should be ignored.", icon: "home" },
                   { title: "Stable markup", description: "Keeps feature content visible.", icon: null },
+                ],
+              },
+              children: [],
+            },
+            bento: {
+              type: "BentoGrid",
+              props: {
+                id: "bento",
+                headline: "Bento icons render as SVG",
+                description: "Valid lucide names should render, legacy strings should not leak as text.",
+                items: [
+                  { title: "Merch", description: "Uses runtime icon rendering.", size: "large", icon: "lucide:shopping-bag" },
+                  { title: "Legacy hidden", description: "Invalid icon names stay invisible.", size: "medium", icon: "utensils" },
                 ],
               },
               children: [],
@@ -103,7 +128,17 @@ void (async () => {
   assert(!html.includes('data-component="Features"'));
   assert(!html.includes('data-component="ContactInfo"'));
   assert(!html.includes('data-component="Gallery"'));
+  assert(html.includes('class="sj-brand-logo"'));
+  assert(html.includes('src="/api/resources/home-builder/gift-box-732dd6d5-868b-4aca-a764-759a91b75277.png"'));
+  assert(html.includes('alt="Renderer Coverage logo"'));
+  assert(html.includes('width="34"'));
+  assert(html.includes('height="34"'));
+  assert(html.includes('style="width:34px;height:34px;object-fit:contain;flex:none"'));
   assert(html.includes("Prompt allowed features render as cards"));
+  assert(html.includes('<iconify-icon icon="lucide:house"></iconify-icon>'));
+  assert(html.includes('<iconify-icon icon="lucide:shopping-bag"></iconify-icon>'));
+  assert(!html.includes(">home<"));
+  assert(!html.includes(">utensils<"));
   assert(html.includes("sj-reveal"));
   assert(html.includes("data-reveal-group"));
   assert(html.includes("data-reveal-item"));
@@ -115,6 +150,8 @@ void (async () => {
   assert(html.includes(">CALL<"));
   assert(html.includes(">STUDIO<"));
   assert(html.includes("hello@example.test"));
+  assert(html.includes('id="features"'));
+  assert(html.includes('id="bento"'));
   assert(html.includes('src="/api/resources/one.png"'));
   assert(html.includes('alt="Second uploaded preview"'));
   assert(html.includes('src="/api/resources/home-builder/product.png"'));
@@ -129,6 +166,118 @@ void (async () => {
   assert(css.includes(".sj-card:after"));
   assert(css.includes(".sj-gallery-item:after"));
   assert(css.includes(".sj-preview-gallery"));
+  assert(css.includes("@media (max-width:900px){.sj-nav{position:sticky!important;top:0;z-index:10}}"));
+  assert(css.includes(".sj-brand-logo,.sj-brand-mark{width:34px;height:34px"));
+  assert(css.includes("iconify-icon{display:inline-block;width:1em;height:1em}"));
+  assert(css.includes(".sj-card-icon iconify-icon{display:block;width:20px;height:20px}"));
+  assert(css.includes(".sj-brand-mark-default{display:inline-flex"));
+  assert(css.includes("background:transparent!important"));
+
+  const fallbackLogoHtml = renderNextAppSpecToStaticMarkup({
+    layouts: {
+      main: {
+        root: "site-shell",
+        elements: {
+          "site-shell": {
+            type: "SiteShell",
+            props: { title: "Fallback Brand", theme: "dark", accent: "blue" },
+            children: ["site-nav", "slot"],
+          },
+          "site-nav": {
+            type: "NavBar",
+            props: {
+              brand: "Fallback Brand",
+              links: [{ label: "Home", href: "#home" }],
+              variant: "glass-sticky",
+            },
+            children: [],
+          },
+          slot: { type: "Slot", props: {}, children: [] },
+        },
+      },
+    },
+    routes: {
+      "/": {
+        layout: "main",
+        metadata: { title: "Fallback Brand", description: "Fallback nav icon" },
+        page: { root: "page", state: {}, elements: { page: { type: "PageStack", props: {}, children: [] } } },
+      },
+    },
+  } as never);
+  assert(fallbackLogoHtml.includes("sj-brand-mark-default"));
+  assert(fallbackLogoHtml.includes("<svg viewBox=\"0 0 24 24\""));
+  assert(!fallbackLogoHtml.includes("sj-brand-logo"));
+
+  const anchorFallbackHtml = renderNextAppSpecToStaticMarkup({
+    layouts: {
+      main: {
+        root: "site-shell",
+        elements: {
+          "site-shell": {
+            type: "SiteShell",
+            props: { title: "Anchor Fallback", theme: "dark", accent: "blue" },
+            children: ["site-nav", "slot"],
+          },
+          "site-nav": {
+            type: "NavBar",
+            props: {
+              brand: "Anchor Fallback",
+              links: [
+                { label: "口碑", href: "#testimonials" },
+                { label: "联系", href: "#contact" },
+              ],
+              primaryAction: { label: "预约咨询", href: "#contact" },
+              variant: "glass-sticky",
+            },
+            children: [],
+          },
+          slot: { type: "Slot", props: {}, children: [] },
+        },
+      },
+    },
+    routes: {
+      "/": {
+        layout: "main",
+        metadata: { title: "Anchor Fallback", description: "Fallback section ids" },
+        page: {
+          root: "page",
+          state: {},
+          elements: {
+            page: {
+              type: "PageStack",
+              props: {},
+              children: ["testimonials", "contact-form"],
+            },
+            testimonials: {
+              type: "Testimonials",
+              props: {
+                headline: "口碑",
+                items: [{ quote: "很好", author: "A", role: "B" }],
+              },
+              children: [],
+            },
+            "contact-form": {
+              type: "ContactForm",
+              props: {
+                id: "message",
+                headline: "联系",
+                description: "留下信息",
+                submitLabel: "预约咨询",
+                fields: [],
+                sideContent: { title: "联系方式", items: [] },
+              },
+              children: [],
+            },
+          },
+        },
+      },
+    },
+  } as never);
+  assert(anchorFallbackHtml.includes('id="testimonials"'));
+  assert(anchorFallbackHtml.includes('id="message"'));
+  assert(anchorFallbackHtml.includes('data-sitejourney-anchor-alias="contact message"'));
+  assert(anchorFallbackHtml.includes('href="#testimonials"'));
+  assert(anchorFallbackHtml.includes('href="#contact"'));
 
   const generated = await renderSpecToFiles(
     buildSiteJourneySpec({
@@ -149,9 +298,38 @@ void (async () => {
   assert(previewScript.includes("is-visible"));
   assert(generated.find((file) => file.path === "index.html")?.content.includes("sj-eyebrow"));
   assert(generated.find((file) => file.path === "index.html")?.content.includes("sj-badge"));
+  assert(generated.find((file) => file.path === "index.html")?.content.includes(ICONIFY_RUNTIME_URL));
+  assert(generated.find((file) => file.path === "index.html")?.content.includes("lucide:sparkles"));
   assert(previewHtml.includes('data-sitejourney-preview="editor-overrides"'));
+  assert(previewHtml.includes(ICONIFY_RUNTIME_URL));
   assert(previewHtml.includes(".sj-eyebrow,"));
   assert(previewHtml.includes(".sj-badge{"));
+  assert(previewHtml.includes(".sj-nav{"));
+  assert(previewHtml.includes("body > .site-header:first-child"));
+  assert(previewHtml.includes("body > *:first-child > .site-header:first-child"));
+  assert(previewHtml.includes("position:sticky !important"));
+  assert(previewHtml.includes("backdrop-filter:blur(18px) saturate(1.2) !important"));
+  assert(previewHtml.includes("box-shadow:0 16px 44px rgba(2,6,23,.22) !important"));
+
+  const legacyPreviewHtml = renderPreviewDocument([
+    {
+      path: "index.html",
+      content: `<!doctype html><html><head><title>Legacy</title></head><body><header class="site-header"><strong>Legacy Site</strong><nav><a href="#features">Features</a></nav></header><main><section style="height:2000px">Body</section></main></body></html>`,
+    },
+  ]);
+  assert(legacyPreviewHtml.includes("body > .site-header:first-child"));
+  assert(legacyPreviewHtml.includes(ICONIFY_RUNTIME_URL));
+  assert(legacyPreviewHtml.includes("position:sticky !important"));
+  assert(legacyPreviewHtml.includes("backdrop-filter:blur(18px) saturate(1.2) !important"));
+
+  const wrappedLegacyPreviewHtml = renderPreviewDocument([
+    {
+      path: "index.html",
+      content: `<!doctype html><html><head><title>Wrapped Legacy</title></head><body><div class="page-shell"><header class="site-header"><strong>Wrapped Site</strong><nav><a href="#features">Features</a></nav></header><main><section style="height:2000px">Body</section></main></div></body></html>`,
+    },
+  ]);
+  assert(wrappedLegacyPreviewHtml.includes("body > *:first-child > .site-header:first-child"));
+  assert(wrappedLegacyPreviewHtml.includes("position:sticky !important"));
 
   const productWithoutImagesHtml = renderNextAppSpecToStaticMarkup({
     layouts: spec.layouts,
@@ -240,6 +418,35 @@ void (async () => {
   assert(css.includes(".sj-shell[data-accent]"));
   assert(css.includes(".sj-nav-centered"));
   assert(css.includes(".sj-hero-left"));
+
+  const imageBackedSpec = buildSiteJourneySpec({
+    title: "Image Backed Site",
+    description: "A landing page that should use Unsplash images in its shell and preview sections.",
+    websiteType: "Landing page",
+    styleChoice: "Strong & Bold",
+    customColors: "",
+    photoAssetUrls: [],
+    contactInfo: {
+      email: "image@example.test",
+    },
+  });
+  const imageShell = imageBackedSpec.spec.layouts?.main?.elements?.["site-shell"] as { props: Record<string, unknown> };
+  const imageHero = imageBackedSpec.spec.routes?.["/"]?.page?.elements?.["hero-section"] as { props: Record<string, unknown> };
+  const imagePreview = imageBackedSpec.spec.routes?.["/"]?.page?.elements?.["preview-section"] as { props: Record<string, unknown> };
+  const imageAssets = imageBackedSpec.spec as { assets?: { photos?: Array<{ url?: string; alt?: string; usage?: string }> } };
+  assert((imageAssets.assets?.photos?.length ?? 0) > 0);
+  assert(String(imageShell.props.backgroundImage && (imageShell.props.backgroundImage as { src?: string }).src).includes("images.unsplash.com"));
+  assert(String((imageHero.props.visual as { src?: string }).src).includes("images.unsplash.com"));
+  assert(
+    imagePreview.props.variant === "gallery"
+      ? Array.isArray(imagePreview.props.images) && (imagePreview.props.images as Array<{ src?: string }>).length > 0
+      : String((imagePreview.props.image as { src?: string }).src).includes("images.unsplash.com"),
+  );
+
+  const imageHtml = renderNextAppSpecToStaticMarkup(imageBackedSpec.spec, "/");
+  assert(imageHtml.includes("images.unsplash.com"));
+  assert(imageHtml.includes("sj-shell-media"));
+  assert(imageHtml.includes("sj-hero-image"));
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;

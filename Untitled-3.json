@@ -1,0 +1,363 @@
+{
+  "metadata": {
+    "title": {
+      "default": "宠爱有家",
+      "template": "%s - 宠爱有家"
+    },
+    "description": "你家毛孩子的第二个家。我们专注于为猫咪、狗狗和小型宠物提供安全、舒适、专业的宠物服务。"
+  },
+  "assets": {
+    "logo": {
+      "url": "/api/resources/home-builder/anima-49bf3019-407f-4b0a-b87b-0ebbf29eddf5.jpg",
+      "alt": "宠爱有家 logo"
+    },
+    "photos": [
+      {
+        "url": "/api/resources/home-builder/pets-3715733-1280-fotor-1677100906023-b7dc0939-0c8f-4f78-b283-1aeefa55be6f.jpg",
+        "alt": "宠物在舒适环境中玩耍",
+        "usage": "hero"
+      }
+    ]
+  },
+  "layouts": {
+    "main": {
+      "root": "site-shell",
+      "elements": {
+        "site-shell": {
+          "type": "SiteShell",
+          "props": {
+            "title": "宠爱有家",
+            "theme": "light",
+            "accent": "orange",
+            "backgroundStyle": "gradient-mesh",
+            "surfaceStyle": "flat"
+          },
+          "children": ["site-nav", "slot", "site-footer"]
+        },
+        "site-nav": {
+          "type": "NavBar",
+          "props": {
+            "brand": "宠爱有家",
+            "logoUrl": "/api/resources/home-builder/anima-49bf3019-407f-4b0a-b87b-0ebbf29eddf5.jpg",
+            "logoAlt": "宠爱有家 logo",
+            "variant": "centered",
+            "links": [
+              { "label": "服务", "href": "#features" },
+              { "label": "流程", "href": "#steps" },
+              { "label": "口碑", "href": "#testimonials" },
+              { "label": "联系", "href": "#contact" }
+            ],
+            "primaryAction": {
+              "label": "预约咨询",
+              "href": "#contact"
+            }
+          },
+          "children": []
+        },
+        "slot": {
+          "type": "Slot",
+          "props": {},
+          "children": []
+        },
+        "site-footer": {
+          "type": "Footer",
+          "props": {
+            "brand": "宠爱有家",
+            "logoUrl": "/api/resources/home-builder/anima-49bf3019-407f-4b0a-b87b-0ebbf29eddf5.jpg",
+            "text": "用细心和经验陪伴每一只宠物健康成长。",
+            "copyright": "© 2025 宠爱有家",
+            "links": [
+              { "label": "服务", "href": "#features" },
+              { "label": "流程", "href": "#steps" },
+              { "label": "联系", "href": "#contact" }
+            ],
+            "contactInfo": {
+              "phone": "12345678912",
+              "email": "1313121451@qq.com",
+              "address": "重庆市丰都县高家镇"
+            },
+            "variant": "simple"
+          },
+          "children": []
+        }
+      }
+    }
+  },
+  "routes": {
+    "/": {
+      "layout": "main",
+      "metadata": {
+        "title": "宠爱有家 - 专业宠物服务",
+        "description": "你家毛孩子的第二个家。洗澡美容、寄养照看、宠物用品一站式服务。"
+      },
+      "page": {
+        "root": "landing-page",
+        "state": {},
+        "elements": {
+          "landing-page": {
+            "type": "PageStack",
+            "props": {
+              "spacing": "normal",
+              "maxWidth": "container",
+              "background": "default"
+            },
+            "children": ["hero", "features", "steps", "product-preview", "testimonials", "cta", "contact-form", "faq"]
+          },
+          "hero": {
+            "type": "Hero",
+            "props": {
+              "variant": "left-aligned",
+              "badge": null,
+              "headline": "让毛孩子享受专业有爱的照护",
+              "description": "从日常洗护到安心寄养，我们用细心和经验，为你的宠物打造安全舒适的家外之家。",
+              "primaryCta": {
+                "label": "预约体验",
+                "href": "#contact"
+              },
+              "secondaryCta": null,
+              "highlights": ["专业洗护", "安心寄养", "优质用品"],
+              "visual": {
+                "type": "image",
+                "src": "/api/resources/home-builder/pets-3715733-1280-fotor-1677100906023-b7dc0939-0c8f-4f78-b283-1aeefa55be6f.jpg",
+                "alt": "宠物在舒适环境中玩耍",
+                "title": null,
+                "subtitle": null,
+                "style": "rounded-photo"
+              }
+            },
+            "children": []
+          },
+          "features": {
+            "type": "Features",
+            "props": {
+              "id": "features",
+              "eyebrow": "我们提供的服务",
+              "headline": "一站式宠物生活解决方案",
+              "description": "涵盖洗护美容、寄养照看、食品用品，让每一个细节都体现关爱。",
+              "columns": 3,
+              "variant": "simple",
+              "items": [
+                {
+                  "title": "专业洗护美容",
+                  "description": "温和洗浴、毛发护理、指甲修剪，让宠物清爽健康。",
+                  "icon": "lucide:droplets"
+                },
+                {
+                  "title": "安心寄养服务",
+                  "description": "独立舒适空间，定时活动与陪伴，实时反馈宠物状态。",
+                  "icon": "lucide:home"
+                },
+                {
+                  "title": "精选宠物用品",
+                  "description": "优质口粮、玩具、窝垫，为宠物挑选最合适的商品。",
+                  "icon": "lucide:shopping-bag"
+                }
+              ]
+            },
+            "children": []
+          },
+          "steps": {
+            "type": "Steps",
+            "props": {
+              "id": "steps",
+              "eyebrow": "简单四步",
+              "headline": "轻松享受高品质宠物服务",
+              "description": "从预约到交付，每一步都清晰透明。",
+              "variant": "numbered-cards",
+              "steps": [
+                {
+                  "title": "在线预约",
+                  "description": "选择服务类型和时间，轻松完成预约。"
+                },
+                {
+                  "title": "到店或上门",
+                  "description": "根据需求选择到店或上门接送。"
+                },
+                {
+                  "title": "专业服务",
+                  "description": "经验丰富的护理师执行服务。"
+                },
+                {
+                  "title": "反馈与复检",
+                  "description": "服务完成后及时沟通，确认宠物状态。"
+                }
+              ]
+            },
+            "children": []
+          },
+          "product-preview": {
+            "type": "ProductPreview",
+            "props": {
+              "id": null,
+              "eyebrow": "品质保障",
+              "headline": "每只宠物都值得被温柔对待",
+              "description": "我们提供舒适的环境和专业的护理，让宠物享受快乐时光。",
+              "image": {
+                "src": "/api/resources/home-builder/pets-3715733-1280-fotor-1677100906023-b7dc0939-0c8f-4f78-b283-1aeefa55be6f.jpg",
+                "alt": "宠物在舒适环境中玩耍"
+              },
+              "images": [
+                {
+                  "src": "/api/resources/home-builder/pets-3715733-1280-fotor-1677100906023-b7dc0939-0c8f-4f78-b283-1aeefa55be6f.jpg",
+                  "alt": "宠物在舒适环境中玩耍"
+                }
+              ],
+              "cards": [
+                { "label": "服务项目", "value": "洗护 · 寄养 · 用品" },
+                { "label": "经验团队", "value": "5年+宠物护理经验" },
+                { "label": "客户好评", "value": "98%满意度" }
+              ],
+              "variant": "split-preview"
+            },
+            "children": []
+          },
+          "testimonials": {
+            "type": "Testimonials",
+            "props": {
+              "headline": "来自宠物家长的真实反馈",
+              "items": [
+                {
+                  "quote": "毛孩子每次去都特别开心，洗完香喷喷的，回家还哼唧哼唧想再去！",
+                  "author": "王女士",
+                  "role": "猫咪家长"
+                },
+                {
+                  "quote": "寄养的时候随时发照片视频，我们出门超放心。",
+                  "author": "张先生",
+                  "role": "狗狗家长"
+                },
+                {
+                  "quote": "店里选的玩具质量很好，价格也公道，已经回购好几次了。",
+                  "author": "李小姐",
+                  "role": "兔子家长"
+                }
+              ],
+              "variant": "cards"
+            },
+            "children": []
+          },
+          "cta": {
+            "type": "CTA",
+            "props": {
+              "headline": "让毛孩子体验专业有爱的服务",
+              "description": "立即预约，享受首次洗护8折优惠。",
+              "primaryCta": {
+                "label": "立即预约",
+                "href": "#contact"
+              },
+              "secondaryCta": null,
+              "variant": "centered"
+            },
+            "children": []
+          },
+          "contact-form": {
+            "type": "ContactForm",
+            "props": {
+              "id": "message",
+              "eyebrow": "联系我们",
+              "headline": "预约咨询或留下建议",
+              "description": "填写表单，我们会在24小时内与您联系。",
+              "submitLabel": "提交预约",
+              "successMessage": "感谢您！我们将尽快与您确认。",
+              "fields": [
+                {
+                  "name": "name",
+                  "label": "宠物家长姓名",
+                  "type": "text",
+                  "placeholder": "您的姓名",
+                  "required": true,
+                  "options": null
+                },
+                {
+                  "name": "email",
+                  "label": "电子邮箱",
+                  "type": "email",
+                  "placeholder": "you@example.com",
+                  "required": true,
+                  "options": null
+                },
+                {
+                  "name": "phone",
+                  "label": "联系电话",
+                  "type": "text",
+                  "placeholder": "您的手机号",
+                  "required": true,
+                  "options": null
+                },
+                {
+                  "name": "petType",
+                  "label": "宠物类型",
+                  "type": "select",
+                  "placeholder": "",
+                  "required": true,
+                  "options": [
+                    { "label": "狗狗", "value": "dog" },
+                    { "label": "猫咪", "value": "cat" },
+                    { "label": "其他小型宠物", "value": "other" }
+                  ]
+                },
+                {
+                  "name": "serviceType",
+                  "label": "需要的服务",
+                  "type": "select",
+                  "placeholder": "",
+                  "required": true,
+                  "options": [
+                    { "label": "洗护美容", "value": "grooming" },
+                    { "label": "寄养照看", "value": "boarding" },
+                    { "label": "购买用品", "value": "supplies" },
+                    { "label": "其他", "value": "other" }
+                  ]
+                },
+                {
+                  "name": "message",
+                  "label": "备注信息",
+                  "type": "textarea",
+                  "placeholder": "宠物的特殊需求或您的其他问题",
+                  "required": false,
+                  "options": null
+                }
+              ],
+              "layout": "split-card",
+              "sideContent": {
+                "title": "联系方式",
+                "items": [
+                  "电话：12345678912",
+                  "邮箱：1313121451@qq.com",
+                  "地址：重庆市丰都县高家镇"
+                ]
+              }
+            },
+            "children": []
+          },
+          "faq": {
+            "type": "FAQ",
+            "props": {
+              "headline": "常见问题",
+              "items": [
+                {
+                  "question": "寄养需要提前准备什么？",
+                  "answer": "建议携带宠物日常食物、常用玩具和疫苗证明。我们也会提供基本用品。"
+                },
+                {
+                  "question": "洗护服务包含哪些项目？",
+                  "answer": "包含温和洗浴、毛发吹干、梳毛、指甲修剪、耳部清洁等。"
+                },
+                {
+                  "question": "如何预约上门接送？",
+                  "answer": "在预约时选择上门接送选项，我们会提前与您确认时间和地点。"
+                },
+                {
+                  "question": "可以使用哪些支付方式？",
+                  "answer": "支持微信、支付宝、银行卡及现金支付。"
+                }
+              ],
+              "variant": "accordion"
+            },
+            "children": []
+          }
+        }
+      }
+    }
+  }
+}

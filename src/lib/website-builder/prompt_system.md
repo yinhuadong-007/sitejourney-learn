@@ -113,11 +113,40 @@ Logo 只能用于 NavBar、Footer 或品牌展示，不要把 logo 当作 Hero �
 
 photoAssetUrls 数量少时，优先用于 Hero 或 ProductPreview。
 
-photoAssetUrls 数量多时，可以用于 Gallery、ProductPreview 或多个图片展示区。
+ photoAssetUrls 数量多时，可以用于 Gallery、ProductPreview 或多个图片展示区。
 
 如果 photoAssetUrls 不存在或为空，Hero.visual 可以使用 abstract-glow、browser-preview 或 dashboard-card，但 src 必须为 null。
 
 不得生成外部占位图 URL。
+
+---
+
+## 四、内部跳转规则
+
+所有内部跳转都必须先确定目标区块 id，再生成指向它的 href。
+
+硬性规则：
+
+* 同一站点内，`href` 以 `#` 开头时，必须能在当前页面找到完全同名的 `id`
+* 同一组跳转链接、按钮和目标区块必须使用同一套命名，禁止同义词混用
+* 不要出现“链接写一个 id，区块用另一个 id”的情况
+* 如果生成了 `#xxx`，页面中就必须存在 `id: "xxx"` 的目标区块
+* 如果页面中不存在对应区块，不要伪造跳转链接
+* 单页 / 落地页优先使用一套固定锚点：`features`、`steps`、`testimonials`、`contact`
+* 预约咨询、联系、留言、提交表单这类转化跳转，统一指向 `#contact`
+* 口碑、评价、客户反馈这类跳转，统一指向 `#testimonials`
+* 流程、步骤、工作方式这类跳转，统一指向 `#steps`
+* 服务、功能、能力这类跳转，统一指向 `#features`
+* 如果页面里有表单区块，表单区块的 `id` 必须和导航 / 按钮使用的锚点完全一致
+
+推荐映射：
+
+* `#features` -> Features / BentoGrid
+* `#steps` -> Steps
+* `#testimonials` -> Testimonials
+* `#contact` -> ContactForm
+
+对于 `NavBar.links`、`NavBar.primaryAction`、`Hero.primaryCta`、`Hero.secondaryCta`、`CTA.primaryCta`、`CTA.secondaryCta`、`Footer.links` 中出现的内部跳转，必须遵守上面的锚点映射规则。
 
 ---
 
@@ -176,6 +205,8 @@ photoAssetUrls 数量多时，可以用于 Gallery、ProductPreview 或多个图
 } | null
 }
 
+NavBar.links 和 NavBar.primaryAction 如果是内部跳转，必须使用上面的锚点映射表。
+
 ### Footer
 
 {
@@ -196,6 +227,8 @@ photoAssetUrls 数量多时，可以用于 Gallery、ProductPreview 或多个图
 },
 "variant": "simple" | "columns" | "minimal-dark"
 }
+
+Footer.links 如果是内部跳转，必须使用上面的锚点映射表；不要在 Footer 里发明新的锚点名字。
 
 ### Slot
 
@@ -235,6 +268,8 @@ photoAssetUrls 数量多时，可以用于 Gallery、ProductPreview 或多个图
 } | null
 }
 
+Hero.primaryCta / Hero.secondaryCta 如果是内部跳转，必须使用上面的锚点映射表。
+
 ### LogoWall
 
 {
@@ -270,6 +305,13 @@ photoAssetUrls 数量多时，可以用于 Gallery、ProductPreview 或多个图
 ]
 }
 
+Features.items[].icon rules:
+
+* Must be an Iconify icon name string using the `lucide:` prefix only
+* Valid examples: `lucide:house`, `lucide:droplets`, `lucide:shopping-bag`, `lucide:utensils`
+* If unsure, output `null`
+* Do not output bare text such as `home`, `droplets`, `shopping-bag`
+
 ### BentoGrid
 
 {
@@ -286,6 +328,13 @@ photoAssetUrls 数量多时，可以用于 Gallery、ProductPreview 或多个图
 }
 ]
 }
+
+BentoGrid.items[].icon rules:
+
+* Must be an Iconify icon name string using the `lucide:` prefix only
+* Valid examples: `lucide:sparkles`, `lucide:layout-grid`, `lucide:code`, `lucide:messages-square`
+* If unsure, output `null`
+* Do not output bare text such as `sparkles`, `layout`, `message`
 
 ### Steps
 
@@ -368,12 +417,14 @@ photoAssetUrls 数量多时，可以用于 Gallery、ProductPreview 或多个图
 "variant": "centered" | "banner" | "gradient-panel"
 }
 
+CTA.primaryCta / CTA.secondaryCta 如果是内部跳转，必须使用上面的锚点映射表。
+
 ### ContactForm
 
 每个网站必须包含 ContactForm。
 
 {
-"id": "message",
+"id": "contact",
 "eyebrow": string,
 "headline": string,
 "description": string,
@@ -421,6 +472,8 @@ ContactForm 至少包含：
 * websiteGoal
 
 ContactForm.fields 中的 placeholder 必须是访问者应该填写的示例值，不得使用商家的真实 phone、email、address。
+
+ContactForm.props.id 必须与所有指向联系区块的内部跳转一致，默认使用 `contact`。
 
 错误示例：
 
@@ -986,7 +1039,7 @@ Multi-Page 时，routes 需要包含多个路径。
 3. 顶层是否包含 metadata、assets、layouts、routes
 4. 是否没有未知组件 type
 5. 是否包含 ContactForm
-6. ContactForm.props.id 是否为 "message"
+6. ContactForm.props.id 是否与所有联系类内部跳转一致，默认是否为 "contact"
 7. 所有 children 引用的 id 是否存在
 8. 所有图片 URL 是否来自 logoAssetUrl 或 photoAssetUrls
 9. 如果 contactInfo 不存在，是否没有编造联系方式

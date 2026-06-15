@@ -1,5 +1,6 @@
 import { renderNextAppSpecToStaticMarkup } from "@/lib/website-builder/render-spec-static";
 import type { SiteJourneySpecFile } from "@/lib/website-builder/json-render-site";
+import { ICONIFY_RUNTIME_URL } from "@/lib/website-builder/render-spec-static";
 
 export type PreviewFile = {
   path: string;
@@ -16,7 +17,7 @@ export function renderPreviewDocument(files: PreviewFile[], routePath = "/") {
   const styles = files.find((file) => file.path === "styles.css")?.content;
   const script = files.find((file) => file.path === "script.js")?.content;
 
-  const document = injectEditorPreviewOverrides(inlineLocalPreviewAssets(html, { styles, script }));
+  const document = injectEditorPreviewOverrides(injectIconifyRuntime(inlineLocalPreviewAssets(html, { styles, script })));
   return script?.includes("sitejourney:navigate") ? document : injectFallbackScript(document);
 }
 
@@ -67,12 +68,45 @@ function injectEditorPreviewOverrides(html: string) {
 .sj-badge{
   display:none !important;
 }
+.sj-nav{
+  position:sticky !important;
+  top:0 !important;
+  z-index:60 !important;
+  background:color-mix(in srgb,var(--sj-bg, #070a16) 72%, transparent) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.2) !important;
+  backdrop-filter:blur(18px) saturate(1.2) !important;
+  border-bottom:1px solid color-mix(in srgb,var(--sj-line, rgba(255,255,255,.14)) 92%, rgba(255,255,255,.08)) !important;
+  box-shadow:0 16px 44px rgba(2,6,23,.22) !important;
+}
+body > header:first-of-type,
+body > nav:first-of-type,
+body > .site-header:first-child,
+body > .navbar:first-child,
+body > .nav-header:first-child,
+body > *:first-child > header:first-of-type,
+body > *:first-child > nav:first-of-type,
+body > *:first-child > .site-header:first-child,
+body > *:first-child > .navbar:first-child,
+body > *:first-child > .nav-header:first-child{
+  position:sticky !important;
+  top:0 !important;
+  z-index:60 !important;
+}
 </style>`;
 
   if (html.includes('data-sitejourney-preview="editor-overrides"')) return html;
   if (/<\/head>/i.test(html)) return html.replace(/<\/head>/i, `${overrideTag}\n</head>`);
   if (/<body\b[^>]*>/i.test(html)) return html.replace(/<body\b[^>]*>/i, (match) => `${match}\n${overrideTag}`);
   return `${overrideTag}\n${html}`;
+}
+
+function injectIconifyRuntime(html: string) {
+  if (html.includes(ICONIFY_RUNTIME_URL) || html.includes('data-sitejourney-preview="iconify-runtime"')) return html;
+
+  const runtimeTag = `<script data-sitejourney-preview="iconify-runtime" src="${ICONIFY_RUNTIME_URL}"></script>`;
+  if (/<\/head>/i.test(html)) return html.replace(/<\/head>/i, `${runtimeTag}\n</head>`);
+  if (/<body\b[^>]*>/i.test(html)) return html.replace(/<body\b[^>]*>/i, (match) => `${match}\n${runtimeTag}`);
+  return `${runtimeTag}\n${html}`;
 }
 
 function injectBodyContent(html: string, bodyContent: string) {
@@ -95,6 +129,11 @@ function escapeInlineScript(script: string) {
 function buildRouteNavigationFallbackScript() {
   return `<script data-sitejourney-preview="route-fallback">
 (function(){
+  function resolveAnchorTarget(doc,id){
+    var exact=doc.getElementById(id);
+    if(exact)return exact;
+    return doc.querySelector('[data-sitejourney-anchor-alias~="'+id+'"]');
+  }
   document.addEventListener("click",function(e){
     var a=e.target;
     while(a&&a.tagName!=="A")a=a.parentElement;
@@ -104,7 +143,7 @@ function buildRouteNavigationFallbackScript() {
     if(href.charAt(0)==="#"&&href.length>1){
       e.preventDefault();
       var id=href.slice(1);
-      var target=document.getElementById(id);
+      var target=resolveAnchorTarget(document,id);
       if(target){target.scrollIntoView({behavior:"smooth",block:"start"});}
       history.replaceState(null,"",href);
       return;

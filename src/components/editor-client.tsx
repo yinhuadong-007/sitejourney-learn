@@ -113,6 +113,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
   const [seoBoosted, setSeoBoosted] = useState(false);
   const [integrationDraft, setIntegrationDraft] = useState(Object.fromEntries(site.integrations.map((item) => [item.provider, item.value])));
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const previewScrollerRef = useRef<HTMLDivElement>(null);
   const inspectorCleanupRef = useRef<(() => void) | null>(null);
   const selectedElementRef = useRef<HTMLElement | null>(null);
   const hoveredElementRef = useRef<HTMLElement | null>(null);
@@ -159,6 +160,9 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
 
   function positionSelectedElement(target: HTMLElement) {
     const rect = target.getBoundingClientRect();
+    const iframeRect = iframeRef.current?.getBoundingClientRect();
+    const topOffset = iframeRect?.top ?? 0;
+    const leftOffset = iframeRect?.left ?? 0;
     const depth = getElementDepth(target);
     setSelectedElement({
       selector: getElementSelector(target),
@@ -167,8 +171,8 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
       label: getElementLabel(target),
       text: getVisibleText(target),
       rect: {
-        top: rect.top,
-        left: rect.left,
+        top: topOffset + rect.top,
+        left: leftOffset + rect.left,
         width: rect.width,
         height: rect.height,
       },
@@ -206,7 +210,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
       if (href.startsWith("#") && href.length > 1) {
         event.preventDefault();
         event.stopPropagation();
-        const target = inspectorDoc.getElementById(href.slice(1));
+        const target = resolveAnchorTarget(inspectorDoc, href.slice(1));
         if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
         try {
           inspectorDoc.defaultView?.history.replaceState(null, "", href);
@@ -272,6 +276,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
         selectedElementRef.current = selected;
         selected.setAttribute("data-sitejourney-selected", "true");
         selected.style.setProperty("--sitejourney-highlight", "#22c55e");
+        positionSelectedElement(selected);
       }
     }
 
@@ -314,6 +319,12 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
       positionSelectedElement(target);
       setSelectedTextDraft(getVisibleText(target));
       setSelecting(false);
+    }
+
+    function syncSelectedElementPosition() {
+      if (selectedElementRef.current) {
+        positionSelectedElement(selectedElementRef.current);
+      }
     }
 
     function resolveInspectableTarget(clientX: number, clientY: number) {
@@ -359,6 +370,10 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
     inspectorDoc.addEventListener("mousemove", handleMouseMove);
     inspectorDoc.addEventListener("click", handleClick, true);
     inspectorDoc.documentElement.addEventListener("mouseleave", handleMouseLeave);
+    inspectorView.addEventListener("scroll", syncSelectedElementPosition, { passive: true });
+    inspectorView.addEventListener("resize", syncSelectedElementPosition);
+    previewScrollerRef.current?.addEventListener("scroll", syncSelectedElementPosition, { passive: true });
+    window.addEventListener("resize", syncSelectedElementPosition);
 
     inspectorCleanupRef.current = () => {
       clearHoverHighlight();
@@ -367,10 +382,20 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
       inspectorDoc.removeEventListener("mousemove", handleMouseMove);
       inspectorDoc.removeEventListener("click", handleClick, true);
       inspectorDoc.documentElement.removeEventListener("mouseleave", handleMouseLeave);
+      inspectorView.removeEventListener("scroll", syncSelectedElementPosition);
+      inspectorView.removeEventListener("resize", syncSelectedElementPosition);
+      previewScrollerRef.current?.removeEventListener("scroll", syncSelectedElementPosition);
+      window.removeEventListener("resize", syncSelectedElementPosition);
       inspectorDoc.documentElement.removeAttribute("data-sitejourney-editing");
       style.remove();
     };
   }, [editMode, selectedElement]);
+
+  function resolveAnchorTarget(doc: Document, anchorId: string) {
+    const exact = doc.getElementById(anchorId);
+    if (exact) return exact;
+    return doc.querySelector<HTMLElement>(`[data-sitejourney-anchor-alias~="${anchorId}"]`);
+  }
 
   useEffect(() => {
     attachPreviewHandlers();
@@ -515,15 +540,17 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
   ] as const;
 
   const inspectorCardHeight = 188;
-  const inspectorCardLeft = selectedElement ? Math.max(16, selectedElement.rect.left) : 0;
+  const inspectorCardWidth = 324;
+  const viewportWidth = typeof window === "undefined" ? 1440 : window.innerWidth;
+  const inspectorCardLeft = selectedElement ? Math.max(16, Math.min(selectedElement.rect.left, viewportWidth - inspectorCardWidth - 16)) : 0;
   const inspectorCardTop = selectedElement
-    ? selectedElement.rect.top > inspectorCardHeight + 40
-      ? Math.max(16, selectedElement.rect.top - inspectorCardHeight - 12)
+    ? selectedElement.rect.top > inspectorCardHeight + 96
+      ? Math.max(72, selectedElement.rect.top - inspectorCardHeight - 12)
       : selectedElement.rect.top + selectedElement.rect.height + 12
     : 0;
 
   return (
-    <main className="h-screen overflow-hidden bg-slate-950 text-slate-100">
+    <main className="relative h-screen overflow-hidden bg-slate-950 text-slate-100">
       <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-slate-800 bg-slate-950 px-4">
         {editMode ? <div className="absolute inset-0 z-20 bg-slate-950/35 backdrop-blur-[1px]" aria-hidden="true" /> : null}
         <div className="relative z-10 flex items-center gap-3">
@@ -611,7 +638,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
         </div>
       ) : null}
 
-      <section className={previewOnly || editMode ? "box-border h-[calc(100vh-56px)] min-h-0 pt-14" : "grid box-border h-[calc(100vh-56px)] min-h-0 grid-cols-[440px_1fr] pt-14"}>
+      <section className={previewOnly || editMode ? "absolute inset-x-0 bottom-0 top-14 min-h-0" : "absolute inset-x-0 bottom-0 top-14 grid min-h-0 grid-cols-[440px_1fr]"}>
         {!previewOnly && !editMode ? (
           <ChatPanel
             messages={currentSite.editorMessages}
@@ -624,8 +651,8 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
           />
         ) : null}
 
-        <section className="relative h-full min-h-0 bg-white">
-          <div className="absolute inset-0 overflow-auto bg-white">
+        <section className="relative h-full min-h-0 overflow-hidden bg-white">
+          <div ref={previewScrollerRef} className="absolute inset-0 overflow-auto bg-white">
             <div
               className={cn(
                 "h-full",
@@ -642,7 +669,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
       {editMode && selectedElement ? (
         <div
           data-testid="selected-element-panel"
-          className="pointer-events-auto absolute z-30 w-[324px] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_18px_40px_rgba(15,23,42,0.16)] backdrop-blur"
+          className="pointer-events-auto fixed z-30 w-[324px] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_18px_40px_rgba(15,23,42,0.16)] backdrop-blur"
           style={{
             left: `${inspectorCardLeft}px`,
             top: `${inspectorCardTop}px`,

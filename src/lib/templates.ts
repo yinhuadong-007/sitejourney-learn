@@ -81,7 +81,7 @@ function createStylesTemplate(accent: string, background: string, foreground = "
 *{box-sizing:border-box}
 body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--background);color:var(--foreground)}
 a{color:inherit;text-decoration:none}
-.site-header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 8vw;background:rgba(255,255,255,.82);border-bottom:1px solid rgba(15,23,42,.1);backdrop-filter:blur(12px)}
+.site-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 8vw;background:rgba(255,255,255,.82);border-bottom:1px solid rgba(15,23,42,.1);backdrop-filter:blur(12px)}
 .site-header nav{display:flex;gap:20px;font-size:14px;color:#475569}
 .hero{min-height:620px;display:grid;align-content:center;gap:22px;padding:72px 8vw;background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(255,255,255,.54))}
 .eyebrow{margin:0;color:var(--accent);font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}

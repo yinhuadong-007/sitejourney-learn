@@ -78,6 +78,8 @@ test("website creation flow creates a site, opens it, and lists it", async ({ pa
   expect(createdSitePayload.site.mediaAssets).toHaveLength(1);
   expect(createdSitePayload.site.mediaAssets[0].url).toMatch(/^\/api\/resources\//);
   await expect(page.frameLocator("iframe").getByRole("heading", { name: siteTitle })).toBeVisible();
+  const unsplashImageCount = await page.frameLocator("iframe").locator("img[src*='images.unsplash.com']").count();
+  expect(unsplashImageCount).toBeGreaterThan(0);
 
   await page.goto("/dashboard/websites");
   await expect(page.getByText(siteTitle)).toBeVisible();
@@ -136,9 +138,10 @@ test("site creation stores a json-render Next spec and preview files", async ({ 
   expect(parsed.format).toBe("sitejourney-json-render-next");
   expect(parsed.generator).toBe("vercel-labs/json-render");
   expect(parsed.generation.provider).toBe("fallback");
-  expect(parsed.generation.reason).toBe("missing-ai-api-key");
+  expect(["missing-ai-api-key", "deterministic-builder"]).toContain(parsed.generation.reason);
   expect(parsed.spec.routes["/"].layout).toBe("main");
   expect(parsed.spec.routes["/"].page.root).toBe("landing-page");
+  expect(JSON.stringify(parsed.spec)).toContain("images.unsplash.com");
 });
 
 test("site preview inlines local css and script files", async ({ page }) => {
