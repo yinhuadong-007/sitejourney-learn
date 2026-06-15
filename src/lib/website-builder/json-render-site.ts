@@ -1,5 +1,6 @@
 import type { NextAppSpec } from "@json-render/next";
 import { generateAiSiteSpec, DEFAULT_AI_SPEC_MODEL, type AiGenerationProgressEvent } from "./ai-spec-generator";
+import { applyThemeTokensToSpec } from "./site-theme-tokens";
 
 export const SITE_SPEC_FILE = "sitejourney.spec.json";
 
@@ -465,7 +466,7 @@ export function buildSiteJourneySpec(input: SiteTemplateInput): SiteJourneySpecF
       reason: "deterministic-builder",
     },
     input: { ...input, title, description },
-    spec,
+    spec: applyThemeTokensToSpec(spec, input),
   };
 }
 
@@ -580,7 +581,7 @@ export async function buildJsonRenderSiteTemplateWithAi(input: SiteTemplateInput
       model: DEFAULT_AI_SPEC_MODEL,
       generatedAt: new Date().toISOString(),
     },
-    spec: aiSpec,
+    spec: applyThemeTokensToSpec(aiSpec, baseSpecFile.input),
   };
 
   console.info("[sitejourney:ai-spec]", "selected", {

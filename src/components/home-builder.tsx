@@ -67,6 +67,7 @@ export function HomeBuilder() {
   const [creationMessage, setCreationMessage] = useState("Preparing your website...");
   const [error, setError] = useState("");
   const creationTimerRef = useRef<number | null>(null);
+  const sessionReadyRef = useRef(false);
 
   const canStart = name.trim().length > 0 && description.trim().length > 0;
   const canContinueCustomColors = customColors.trim().length > 0;
@@ -125,7 +126,22 @@ export function HomeBuilder() {
     setPhotoAssets((current) => current.filter((asset) => asset.id !== id));
   }
 
+  async function ensureAuthenticatedSession() {
+    if (sessionReadyRef.current) return;
+
+    const response = await fetch("/api/auth/login", {
+      method: "POST",
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error((data as { error?: string }).error ?? "Unable to start your session.");
+    }
+    sessionReadyRef.current = true;
+  }
+
   async function uploadAsset(file: File): Promise<UploadedAsset> {
+    await ensureAuthenticatedSession();
+
     const formData = new FormData();
     formData.append("file", file);
 
@@ -187,6 +203,8 @@ export function HomeBuilder() {
     setCreationMessage("Preparing your website...");
 
     try {
+      await ensureAuthenticatedSession();
+
       const response = await fetch("/api/sites", {
         method: "POST",
         headers: {

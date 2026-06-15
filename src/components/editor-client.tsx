@@ -523,8 +523,8 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
     : 0;
 
   return (
-    <main className={`min-h-screen bg-slate-950 text-slate-100 ${previewOnly ? "overflow-hidden" : ""}`}>
-      <header className="relative flex h-14 items-center justify-between border-b border-slate-800 px-4">
+    <main className="h-screen overflow-hidden bg-slate-950 text-slate-100">
+      <header className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-slate-800 bg-slate-950 px-4">
         {editMode ? <div className="absolute inset-0 z-20 bg-slate-950/35 backdrop-blur-[1px]" aria-hidden="true" /> : null}
         <div className="relative z-10 flex items-center gap-3">
           <Link href="/dashboard" className="font-semibold">SiteJourney</Link>
@@ -611,7 +611,7 @@ export function EditorClient({ site, userPlan, userEmail }: { site: SitePayload;
         </div>
       ) : null}
 
-      <section className={previewOnly || editMode ? "h-[calc(100vh-56px)] min-h-0" : "grid h-[calc(100vh-56px)] min-h-0 grid-cols-[440px_1fr]"}>
+      <section className={previewOnly || editMode ? "box-border h-[calc(100vh-56px)] min-h-0 pt-14" : "grid box-border h-[calc(100vh-56px)] min-h-0 grid-cols-[440px_1fr] pt-14"}>
         {!previewOnly && !editMode ? (
           <ChatPanel
             messages={currentSite.editorMessages}

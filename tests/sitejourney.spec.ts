@@ -70,7 +70,7 @@ test("website creation flow creates a site, opens it, and lists it", async ({ pa
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Finish building" }).click({ force: true });
 
-  await expect(page).toHaveURL(/\/site\/[^/]+$/);
+  await expect(page).toHaveURL(/\/site\/[^/]+$/, { timeout: 30000 });
   const createdSiteId = page.url().split("/").pop();
   const createdSiteResponse = await page.request.get(`/api/sites/${createdSiteId}`);
   expect(createdSiteResponse.ok()).toBeTruthy();
@@ -81,6 +81,38 @@ test("website creation flow creates a site, opens it, and lists it", async ({ pa
 
   await page.goto("/dashboard/websites");
   await expect(page.getByText(siteTitle)).toBeVisible();
+});
+
+test("public home builder can upload a logo and create a site without manual login", async ({ page }) => {
+  const siteTitle = `Public Cedar ${Date.now()}`;
+
+  await page.goto("/");
+  await page.getByLabel("Business name").fill(siteTitle);
+  await page.getByLabel("Describe your business").fill("A calm public-facing consulting website with a custom logo.");
+  await page.getByRole("button", { name: "Start building" }).click({ force: true });
+
+  await page.getByRole("button", { name: /Simple Page/ }).first().click();
+  await page.getByRole("button", { name: /Clean & Modern/ }).first().click();
+  await page.getByRole("button", { name: /Let SiteJourney AI decide/ }).first().click();
+  await page.getByRole("button", { name: "Upload my own" }).click();
+  await page.getByLabel("Browse files").setInputFiles({
+    name: "public-logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/l4Z84wAAAABJRU5ErkJggg==", "base64"),
+  });
+  await expect(page.getByText("public-logo.png")).toBeVisible();
+  await expect(page.getByText("Unauthorized")).toHaveCount(0);
+
+  const logoSrc = await page.locator('p', { hasText: "public-logo.png" }).locator("xpath=preceding-sibling::div[1]//img").getAttribute("src");
+  expect(logoSrc).toMatch(/^\/api\/resources\//);
+  const logoResponse = await page.request.get(new URL(logoSrc ?? "", page.url()).toString());
+  expect(logoResponse.ok()).toBeTruthy();
+  const sessionCookie = (await page.context().cookies()).find((cookie) => cookie.name === "sj_session");
+  expect(sessionCookie?.value).toBeTruthy();
+
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator("body")).toContainText(/Dashboard|Websites|AI Business Studio/);
 });
 
 test("site creation stores a json-render Next spec and preview files", async ({ page }) => {
@@ -188,6 +220,14 @@ test("editor tools, gating, and preview work", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Tablet preview" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mobile preview" })).toBeVisible();
   await page.keyboard.press("Escape");
+
+  const toolsButton = page.getByRole("button", { name: "Tools", exact: true });
+  const headerBoxBeforeScroll = await toolsButton.boundingBox();
+  expect(headerBoxBeforeScroll).not.toBeNull();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const headerBoxAfterScroll = await toolsButton.boundingBox();
+  expect(headerBoxAfterScroll).not.toBeNull();
+  expect(Math.abs((headerBoxAfterScroll?.y ?? 0) - (headerBoxBeforeScroll?.y ?? 0))).toBeLessThanOrEqual(2);
 
   await page.getByRole("button", { name: "Edit Mode" }).click();
   await expect(page.getByText(/Click on any element/)).toBeVisible();

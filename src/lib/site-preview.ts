@@ -16,7 +16,7 @@ export function renderPreviewDocument(files: PreviewFile[], routePath = "/") {
   const styles = files.find((file) => file.path === "styles.css")?.content;
   const script = files.find((file) => file.path === "script.js")?.content;
 
-  const document = inlineLocalPreviewAssets(html, { styles, script });
+  const document = injectEditorPreviewOverrides(inlineLocalPreviewAssets(html, { styles, script }));
   return script?.includes("sitejourney:navigate") ? document : injectFallbackScript(document);
 }
 
@@ -59,6 +59,20 @@ function inlineLocalPreviewAssets(html: string, assets: { styles?: string; scrip
   }
 
   return document;
+}
+
+function injectEditorPreviewOverrides(html: string) {
+  const overrideTag = `<style data-sitejourney-preview="editor-overrides">
+.sj-eyebrow,
+.sj-badge{
+  display:none !important;
+}
+</style>`;
+
+  if (html.includes('data-sitejourney-preview="editor-overrides"')) return html;
+  if (/<\/head>/i.test(html)) return html.replace(/<\/head>/i, `${overrideTag}\n</head>`);
+  if (/<body\b[^>]*>/i.test(html)) return html.replace(/<body\b[^>]*>/i, (match) => `${match}\n${overrideTag}`);
+  return `${overrideTag}\n${html}`;
 }
 
 function injectBodyContent(html: string, bodyContent: string) {
